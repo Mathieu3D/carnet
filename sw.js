@@ -1,5 +1,5 @@
-// Version 2026.12.25-e1bb : hors ligne d'abord possible, mise à jour dès qu'il y a du réseau
-const C='carnet-2026.12.25-e1bb',D='carnet-data-6a8b0b',G=['communes.json','codes/route.json','codes/penal.json','codes/cpp.json','codes/csi.json'],F=['./','index.html','jspdf.js','geist.woff2','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
+// Version 2026.12.25-70e1 : hors ligne d'abord possible, mise à jour dès qu'il y a du réseau
+const C='carnet-2026.12.25-70e1',D='carnet-data-6a8b0b',G=['communes.json','codes/route.json','codes/penal.json','codes/cpp.json','codes/csi.json'],F=['./','index.html','jspdf.js','geist.woff2','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'})))))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('carnet-')&&x!==C&&x!==D).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 const data=async()=>{const c=await caches.open(D);for(const u of G)if(!await c.match(u))try{await c.add(u)}catch(e){}};
