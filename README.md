@@ -10,3 +10,4 @@ Ce dépôt ne contient que l'application vide. Les données saisies restent sur 
 - Communes (`communes.json`) : Etalab, découpage administratif.
 - En ligne, à la demande : Base Adresse Nationale et fonds de carte IGN (Géoplateforme), NATINF (data.gouv.fr).
 - `jspdf.js` : licence MIT. `geist.woff2` : licence SIL Open Font 1.1.
+- Icônes : Phosphor Icons, licence MIT.
