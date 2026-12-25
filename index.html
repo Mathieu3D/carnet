@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Carnet d’intervention</title>
+<meta name="claude:search" content="Application de carnet d’intervention au format téléphone, pour la simulation. Onglets Accueil, Interventions, Mémo et Paramètres ; profil, collègues et service du jour. On choisit parmi quinze interventions courantes, on remplit des listes simples, l’outil indique ce qui manque et rédige procès-verbal, audition, compte rendu et planche photo en PDF.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Carnet"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#0e2139"><meta name="robots" content="noindex">
+<style>
+/* Carte de terrain : bleu nuit à courbes de niveau en tête, listes claires dessous, une couleur par famille d'intervention */
+:root{color-scheme:light dark;--bg:light-dark(#f3f3f1,#0a0d12);--card:light-dark(#fff,#151a21);--ink:light-dark(#14171b,#eef0f2);--soft:light-dark(#646b75,#9aa1ab);--line:light-dark(#e9e9e6,#242b35);--a:light-dark(#1f5fc9,#86b1ff);--btn:#1f5fc9;--night:#0e2139;--fill:light-dark(#efefec,#222933);--sh:0 1px 2px #0e213908,0 6px 20px #0e21390d;--red:light-dark(#b3261e,#ff8f86);--ok:light-dark(#22704a,#6bc796)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+@font-face{font-family:Geist;src:url(geist.woff2) format("woff2");font-weight:100 900;font-display:swap}html,body{height:100%}html{height:100dvh}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Geist,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,p{margin:0}h1{font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-.015em}
+h2{font-size:14px;font-weight:600;color:var(--soft);margin:26px 16px 7px}
+button,input,textarea,select{font:inherit;color:inherit}button{border:0;background:none;cursor:pointer;min-height:44px;text-align:left}
+:focus-visible{outline:2px solid var(--a);outline-offset:-2px}[hidden]{display:none!important}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#phone{position:relative;height:100%;display:flex;flex-direction:column;background:var(--bg);overflow:hidden}#top:empty,#top.no{display:none}
+#top>div{border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:50px;padding-inline:8px}
+#top button{color:var(--a);display:flex;align-items:center;gap:2px;padding:0 8px;white-space:nowrap}#top b{font-weight:600;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#top .rt{justify-self:end}
+main{flex:1;min-height:0;overflow-y:auto;padding:20px 16px 36px;overscroll-behavior:contain}
+#tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding:4px 6px max(6px,env(safe-area-inset-bottom))}#tabs button{display:grid;justify-items:center;gap:1px;font-size:13px;color:var(--soft);padding:6px 0 4px}#tabs [aria-current=true]{color:var(--a);font-weight:600}
+#phone{padding-top:env(safe-area-inset-top)}@media(min-width:560px) and (min-height:600px){body{display:grid;place-items:center;background:light-dark(#d5d8dd,#000)}#phone{width:416px;height:min(880px,calc(100% - 28px));border-radius:44px;border:10px solid #16181b;box-shadow:0 20px 60px #0004}}
+.hi{padding:14px 4px 20px}.hi p{color:var(--soft)}.hi h1{margin:3px 0}.st{display:grid;grid-template-columns:repeat(3,1fr);margin-top:14px}.st>button{border-top:0;border-left:1px solid var(--line);padding:12px 6px;text-align:center;color:var(--soft);font-size:14px}.st>button:first-child{border-left:0}.st b{display:block;font-size:26px;font-weight:700;color:var(--ink);line-height:1.15}
+.me{white-space:pre-line;padding:14px 16px;line-height:1.55}
+.ti{padding:0 4px 4px}.ti p{color:var(--soft);margin-top:4px}
+.grp{background:var(--card);border-radius:12px;overflow:hidden}
+.grp>*{border-top:1px solid var(--line)}.grp>*:first-child{border-top:0}
+.r{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 16px}
+.r>.t{flex:1}.r>.t span{display:block;color:var(--soft);font-size:14px;margin-top:1px}.r>.v{color:var(--soft);text-align:right;font-size:15px}.r>.v.ok{color:var(--ok)}.r>svg.i{color:var(--soft)}.r>svg.ch{width:15px;height:15px}
+button.r:hover{background:light-dark(#f7f8f9,#212428)}
+label.r:not(.file)>span{flex:0 1 auto;max-width:52%}label.r input,label.r select{flex:1;border:0;background:none;outline:0;text-align:right;padding:6px 0;min-height:36px;font-size:16px;color:var(--ink);width:0}
+label.r select{appearance:none;-webkit-appearance:none;text-align-last:right;cursor:pointer;padding-right:18px;background:linear-gradient(45deg,#0000 50%,var(--soft) 50%) calc(100% - 7px) 55%/6px 6px no-repeat,linear-gradient(-45deg,#0000 50%,var(--soft) 50%) calc(100% - 1px) 55%/6px 6px no-repeat}label.r option{background:var(--card);color:var(--ink)}
+label.r select.e{color:var(--soft)}label.r:focus-within,.lt:focus-within{box-shadow:inset 0 0 0 2px var(--a);border-radius:12px}
+input::placeholder,textarea::placeholder{color:var(--soft);opacity:.8}
+input[type=time],input[type=date]{-webkit-appearance:none;appearance:none}input::-webkit-date-and-time-value{text-align:right}
+.lt{display:block;padding:12px 16px}.lt span{display:block;margin-bottom:4px}.lt textarea{width:100%;border:0;background:none;outline:0;resize:vertical;min-height:104px;padding:0;line-height:1.45;font-size:16px}
+.tm{display:flex;align-items:center;padding-right:16px}.tm label.r{flex:1;padding-right:0}.tm button{color:var(--a);font-weight:600;padding:0 0 0 14px}
+[aria-pressed] svg{visibility:hidden;color:var(--a)!important}[aria-pressed=true] svg{visibility:visible}
+.p{display:flex;width:100%;min-height:50px;align-items:center;justify-content:center;gap:8px;text-align:center;border-radius:12px;background:var(--btn);color:#fff;font-weight:600;margin-top:22px;padding:8px 16px}.p.s{background:var(--card);color:var(--a);margin-top:10px}.p.d{background:none;color:var(--red);font-weight:500}
+.note{color:var(--soft);font-size:14px;margin:8px 16px 0}
+.sg{display:grid;grid-template-columns:1fr 1fr;background:light-dark(#e2e4e8,#24272b);border-radius:9px;padding:2px;margin:16px 0 14px}.sg button{min-height:40px;text-align:center;border-radius:7px;font-size:15px;font-weight:500}.sg [aria-current=true]{background:var(--card);box-shadow:0 1px 3px #0003;font-weight:600}
+.find{display:block;width:100%;border:0;border-radius:10px;min-height:44px;padding:8px 14px;background:light-dark(#e2e4e8,#24272b);margin-top:14px;font-size:16px}
+.empty{text-align:center;color:var(--soft);padding:44px 20px}
+.car{display:flex;align-items:center;gap:22px;padding:18px 16px}.car svg{width:118px;flex:none;stroke:var(--ink)}.car p{color:var(--soft);font-size:15px}.car b{display:block;margin-top:8px;color:var(--red);font-weight:600}
+.z{fill:transparent;stroke:none;cursor:pointer;outline:0}.z:hover{fill:#1c4a8622}.z[aria-pressed=true]{fill:#c4302699}.z:focus-visible{stroke:var(--a);stroke-width:3}
+#paper{background:#fff;color:#111;border:1px solid var(--line);padding:clamp(20px,6vw,52px);white-space:pre-wrap;font:15px/1.55 Arial,Helvetica,sans-serif;overflow-wrap:anywhere;margin-top:22px}#paper mark{background:#fde9a9;color:#111}
+.ph{display:grid;grid-template-columns:104px minmax(0,1fr) 44px;gap:12px;align-items:center;padding:10px 6px 10px 12px}.ph img{width:104px;height:78px;object-fit:cover;border-radius:6px;display:block}.ph input{width:100%;border:0;border-bottom:1px solid var(--line);background:none;min-height:40px;padding:4px 0;font-size:16px}.ph small{color:var(--soft);font-size:14px}.ph button{color:var(--soft);display:grid;place-items:center;width:44px;padding:0}
+.file{position:relative;cursor:pointer}.file input{position:absolute;opacity:0;width:1px;height:1px}.file:focus-within{outline:2px solid var(--a)}
+#toast{position:absolute;inset:auto 14px 80px;background:#24282e;color:#fff;border-radius:12px;padding:6px 8px 6px 16px;display:flex;align-items:center;gap:12px;z-index:9;min-height:52px}#toast span{flex:1}#toast button{color:#9cc3ff;font-weight:600;padding:0 10px}
+
+/* composition */
+.nt{display:block;width:100%;background:var(--card);border-radius:18px;box-shadow:var(--sh);padding:14px 16px;margin-bottom:10px}.nt b{font-size:17px;font-variant-numeric:tabular-nums}.nt p{margin-top:6px;font-size:15px;line-height:1.4}.nt em{display:block;font-style:normal;color:var(--soft);font-size:14px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.bd{float:right;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--fill);color:var(--soft)}.bd.D{background:light-dark(#fff0d6,#40300f);color:light-dark(#80500a,#f0c274)}.bd.C{background:light-dark(#fbe3e0,#451d19);color:var(--red)}
+.steps{margin:0;padding:16px 16px 16px 38px;line-height:1.5}.steps li+li{margin-top:8px}.steps a{color:var(--a);font-weight:600}.box{background:var(--card);border-radius:18px;box-shadow:var(--sh)}.box textarea{min-height:128px}
+.grp{border-radius:18px;box-shadow:var(--sh)}h2{margin:28px 6px 10px;font-size:17px;color:var(--ink);font-weight:600;letter-spacing:-.01em}
+.r{min-height:56px;padding:9px 16px}.r>.v{font-variant-numeric:tabular-nums}
+.p{border-radius:16px;min-height:54px;font-size:17px;box-shadow:0 8px 20px #1f5fc93d;transition:transform .12s}.p:active,.tile:active,.it:active,.dc:active{transform:scale(.975)}.p.s{box-shadow:var(--sh)}.p.d{box-shadow:none}
+.k{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;color:#fff;flex:none;background:linear-gradient(#ffffff26,#fff0) var(--c,#5b6675)}.k svg.i{width:21px;height:21px}
+.hero{position:relative;margin:-20px -16px 0;padding:30px 20px 62px;background:var(--night);color:#fff;overflow:hidden;isolation:isolate}.hero>svg.topo{position:absolute;inset:0;width:100%;height:100%;z-index:-1;stroke:#7fb0ff;fill:none;stroke-width:1;opacity:.3}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,#0e2139 18%,#0e213900 85%)}
+.hero p{color:#b9c9de}.hero h1{font-size:31px;margin:5px 0;letter-spacing:-.025em;text-wrap:balance}
+.pill{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:14px;padding:6px 16px 6px 13px;border-radius:99px;background:#ffffff1c;color:#fff;font-size:15px;font-weight:500}.pill::before{content:"";width:9px;height:9px;border-radius:50%;background:#8fa3bd}.pill.on::before{background:#4fd18b;box-shadow:0 0 0 4px #4fd18b33}
+.lift{position:relative;z-index:1;margin-top:-38px}
+#top.dk{background:var(--night)}#top.dk>div{border-color:transparent}#top.dk button{color:#cfe0f8}#top.dk b{color:#fff;font-weight:500}
+.st.lift{margin-top:-38px}.st>button{padding:16px 6px 14px}.st b{font-size:31px;letter-spacing:-.03em}
+.it{background:var(--card);border-radius:18px;box-shadow:var(--sh);margin-bottom:10px;padding:14px 14px;transition:transform .12s}.it .t{font-weight:600}.it .t span{font-weight:400}
+.ring{width:42px;height:42px;flex:none}.ring text{font:600 12px Geist,sans-serif;fill:var(--ink)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tile{background:var(--card);border-radius:18px;box-shadow:var(--sh);padding:14px;min-height:112px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;font-weight:600;line-height:1.2;transition:transform .12s}
+.tl{display:grid;grid-template-columns:repeat(var(--n),1fr);background:var(--card);border-radius:18px;box-shadow:var(--sh);padding:18px 6px 12px}.tl>*{position:relative;text-align:center;padding:20px 2px 0;font-size:14px;color:var(--soft);min-height:78px;display:block;cursor:pointer}
+.tl>*::before{content:"";position:absolute;top:5px;left:calc(-50% + 11px);width:calc(100% - 22px);height:2px;background:var(--line)}.tl>*:first-child::before{display:none}.tl>*::after{content:"";position:absolute;top:0;left:calc(50% - 6px);width:12px;height:12px;border-radius:50%;box-sizing:border-box;border:2px solid light-dark(#c9ccd1,#465061)}
+.tl .on::before,.tl .on::after{background:var(--a);border-color:var(--a)}.tl b{display:block;font-size:20px;line-height:1.35;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.02em}.tl button b{color:var(--a);font-size:16px;line-height:27px}.tl small{display:block;font-size:13px}
+.tl input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.tl input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%}.tl label:focus-within{outline:2px solid var(--a);border-radius:10px}
+.docs{display:flex;gap:12px;overflow-x:auto;margin:0 -16px;padding:2px 16px 18px;scroll-snap-type:x proximity;scrollbar-width:none}.dc{flex:0 0 132px;scroll-snap-align:center;scroll-margin:16px;transition:transform .12s;font-weight:600;line-height:1.2;display:block;font-size:15px}.dc>span{display:block}.dc .t span{display:block;font-weight:400;color:var(--soft);font-size:14px;margin-top:3px}
+.pg{height:158px;background:#fff;border-radius:8px;box-shadow:0 1px 2px #0002,0 8px 22px #0e21391f;margin-bottom:10px;padding:16px 14px;overflow:hidden}.pg i{display:block;height:3px;border-radius:2px;background:#d8dce2;margin-bottom:6px}.pg i.h{background:#0e2139;height:4px;width:60%;margin:0 auto 12px}.pg i.s{background:#8593a6;width:38%;margin-top:11px}.pg u{display:block;height:50px;background:#d5deea;margin-bottom:8px;border-radius:3px}
+.sw{display:flex;background:var(--fill);border-radius:11px;padding:3px;margin-left:auto}.sw button{min-height:40px;padding:4px 13px;border-radius:9px;font-size:15px;font-weight:500;color:var(--soft);text-align:center}.sw [aria-pressed=true]{background:var(--card);color:var(--a);font-weight:600;box-shadow:0 1px 4px #0002}
+.sgr{flex-wrap:wrap}.sgr.wide .sw{width:100%}.sgr.wide .sw button{flex:1;padding-inline:4px}
+.sg,.find{background:light-dark(#e6e7e6,#1b212a)}.sg{border-radius:13px;padding:3px}.sg button{border-radius:10px}.find{border-radius:14px;min-height:48px}
+.av{width:62px;height:62px;border-radius:50%;background:#fff;color:var(--night);display:grid;place-items:center;font-size:22px;font-weight:700;flex:none}.who{display:flex;align-items:center;gap:16px;width:100%;color:#fff}.who h1{font-size:24px}.who svg.ch{width:16px;margin-left:auto;color:#b9c9de}
+#tabs{grid-template-columns:1fr 1fr 74px 1fr 1fr;align-items:center;border:0;box-shadow:0 -1px 0 var(--line),0 -8px 24px #0e21390a;position:relative;z-index:2}#tabs .plus{width:56px;height:56px;border-radius:20px;background:var(--btn);color:#fff;display:grid;place-items:center;margin:-20px auto 0;box-shadow:0 8px 20px #1f5fc966;padding:0}.plus svg.i{width:26px;height:26px}#tabs button:not(.plus){font-size:13px;letter-spacing:-.02em;padding-inline:0}
+#paper{border:0;border-radius:4px;box-shadow:0 1px 3px #0002,0 14px 40px #0e213924;padding:34px 24px;font:14.5px/1.6 Geist,Arial,sans-serif;white-space:normal}#paper h3{font-size:17px;line-height:1.25;text-align:center;margin:0 0 18px;padding-bottom:16px;border-bottom:2px solid #0e2139;text-wrap:balance}#paper h4{font-size:13px;letter-spacing:.03em;color:#0e2139;margin:22px 0 6px;padding-bottom:4px;border-bottom:1px solid #d9dde3}#paper p{margin:0 0 4px}#paper .n{height:8px}
+.nav{animation:nv .24s cubic-bezier(.2,.8,.2,1)}.nav.bk{animation-name:nb}@keyframes nv{from{transform:translateX(22px);opacity:.2}}@keyframes nb{from{transform:translateX(-22px);opacity:.2}}
+.mt{color:var(--soft);font-size:15px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<div id="phone">
+<header id="top"><div></div></header>
+<main id="app"></main>
+<nav id="tabs" aria-label="Menu principal"></nav>
+<div id="toast" role="status" hidden><span></span><button data-undo>Annuler</button></div>
+</div>
+<script src="jspdf.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const cp=x=>JSON.parse(JSON.stringify(x));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const clock=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+const hm=v=>v?v.replace(':',' h '):'';
+const day=v=>v?v.split('-').reverse().join('/'):'';
+const L=i=>String.fromCharCode(65+i);
+const low=s=>s?s[0].toLowerCase()+s.slice(1):'';
+const P={loi:'M12 4v16M7 20h10M5 7h14M5 7l-3 7h6zM19 7l-3 7h6zM12 4.500l0 0',star:'M12 4l2.500 5.200 5.500.7-4 3.900 1 5.600-5-2.800-5 2.800 1-5.600-4-3.900 5.500-.7z',pin:'M19 10c0 6.500-7 11-7 11s-7-4.500-7-11a7 7 0 0 1 14 0zM14.500 10a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0z',plus:'M12 5v14M5 12h14',cons:'M9 4h6v3H9zM9 5.500H6V21h12V5.500h-3M9 12h6M9 16h4',per:'M19 20v-1.500a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4V20M15.500 7.500a3.500 3.500 0 1 1-7 0 3.500 3.500 0 0 1 7 0z',team:'M16 20v-1.500a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4V20M13 7.500a3.500 3.500 0 1 1-7 0 3.500 3.500 0 0 1 7 0zM21 20v-1.500a4 4 0 0 0-3-3.800M16 4.200a3.500 3.500 0 0 1 0 6.600',mes:'M4 6.500l1.500 1.500L8 5M4 12.500L5.500 14 8 11M4 18.500L5.500 20 8 17M12 6.500h8M12 12.500h8M12 18.500h8',avis:'M6 4h3.500l1.500 4.500-2 1.500a11 11 0 0 0 5 5l1.500-2 4.500 1.500V18a2 2 0 0 1-2 2A15 15 0 0 1 4 6a2 2 0 0 1 2-2z',pho:'M21 17.500a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h3L9.500 5h5L16 7.500h3a2 2 0 0 1 2 2zM15.500 13a3.500 3.500 0 1 1-7 0 3.500 3.500 0 0 1 7 0z',obs:'M4 20l1-4.500L16 4.500l3.500 3.500-11 11zM13.500 7L17 10.500',doc:'M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5',out:'M12 15V4M8 8l4-4 4 4M5 14v6h14v-6',inn:'M12 4v11M8 11l4 4 4-4M5 14v6h14v-6',radio:'M7 9h10v12H7zM9 9V3M10 13h4M10 17h.01M14 17h.01',alpha:'M5 18l5-12 5 12M7 14h6M17 18h3',home:'M4 11l8-7 8 7v9h-5.500v-6h-5v6H4z',list:'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',memo:'M6 3h12v18l-6-4-6 4z',set:'M4 7h9M17 7h3M4 17h3M11 17h9M15 7m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0M9 17m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0',
+violences:'M12 3l9 16H3zM12 9.500v4.500M12 16.500h.01',disparition:'M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.500 15.500L21 21M10.500 8v2.500M10.500 13.500h.01',deces:'M12 3v18M7 8h10',suspect:'M2 12s3.500-6.500 10-6.500S22 12 22 12s-3.500 6.500-10 6.500S2 12 2 12zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',incendie:'M12 3c1 4 6 6 6 11.500a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 1.500-5 1-8.500z',alcool:'M4 15a8 8 0 1 1 16 0M12 15l4-5M4 19h16',secours:'M9.500 4h5v5.500H20v5h-5.500V20h-5v-5.500H4v-5h5.500z',animal:'M6 11h.01M10 7h.01M14 7h.01M18 11h.01M12 12c-3 0-5 3-5 5s2 2.500 5 2.500 5-.5 5-2.500-2-5-5-5z',back:'M15 5l-7 7 7 7',go:'M9 5l7 7-7 7',ck:'M5 12.500l4.500 4.500L19 7.500',x:'M6 6l12 12M18 6L6 18',
+accident:'M3 17v-4.500L5.300 7A2.500 2.500 0 0 1 7.600 5.500h8.800A2.500 2.500 0 0 1 18.700 7L21 12.500V17zM3.500 12h17M5 17v2M19 17v2',cambriolage:'M3 11l9-7 9 7M5.500 9.500V20h13V9.500M10 20v-6h4v6',vol:'M6 8h12l1 12H5zM9 8V6.500a3 3 0 0 1 6 0V8',differend:'M4 5h11v8H9l-3.500 3V13H4zM18 9h2.500v8H19v2.500L16 17h-5',tapage:'M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11',controle:'M7 3h10v18H7zM10 7h4M10 11h4M10 15h2',autre:'M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5'};
+const ic=(k,c='')=>`<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[k]}"/></svg>`;
+const go=ic('go','ch');
+
+/* définition des interventions : [clé, libellé, choix | 'long' | 'opt' ] */
+const ON=['Oui','Non'],RO=['Victime','Requérant','Témoin','Mis en cause','Occupant'],HAB=['Maison','Appartement','Commerce','Dépendance ou garage','Voie publique','Autre'];
+const TR=['Traces d’outil','Traces de pas','Traces papillaires','Aucune trace apparente'];
+const TESTS=['Non réalisé','Négatif','Positif'],ETATS=['Indemne','Blessé léger','Blessé grave','Décédé'];
+const DEG=['Avant','Avant gauche','Avant droit','Flanc gauche','Flanc droit','Arrière','Arrière gauche','Arrière droit','Toit'];
+const TY={
+accident:{n:'Accident de la circulation',un:'un accident de la circulation',veh:1,roles:['Conducteur','Passager','Piéton','Cycliste','Témoin'],c:[['choc','Nature',['Choc frontal','Choc arrière','Choc latéral','Sortie de route','Piéton heurté','Carambolage']],['meteo','Météo',['Temps clair','Couvert','Pluie','Brouillard','Neige','Vent fort']],['chaussee','Chaussée',['Sèche','Mouillée','Verglacée','Grasse','Gravillonnée']],['lumiere','Luminosité',['Plein jour','Aube ou crépuscule','Nuit avec éclairage public','Nuit sans éclairage public']],['vit','Vitesse autorisée (km/h)','num']],m:['Balisage de la zone','Circulation alternée','Route coupée','Prise de photographies','Relevé de mesures','Contrôle des documents','Recueil des déclarations','Enlèvement des véhicules','Nettoyage de la chaussée','Rétablissement de la circulation']},
+cambriolage:{n:'Cambriolage',un:'un cambriolage',obj:1,roles:RO,c:[['bien','Type de lieu',HAB],['avant','Dernière présence sur place'],['decouv','Découverte des faits'],['acces','Point d’entrée',['Porte d’entrée','Porte-fenêtre','Fenêtre','Garage','Toiture','Non déterminé']],['mode','Mode d’accès',['Effraction','Escalade','Effraction et escalade','Clé ou badge','Sans effraction apparente']],['sortie','Point de sortie'],['fouille','État intérieur',['Fouille complète','Fouille partielle','Aucun désordre apparent']],['alarme','Alarme',['Absente','Présente, non déclenchée','Présente, déclenchée']],['video','Vidéosurveillance',ON]],tr:1,m:['Vérification de l’absence de l’auteur','Gel des lieux','Prise de photographies','Relevé de traces','Enquête de voisinage','Recherche d’images vidéo','Recueil des déclarations','Conseils de prévention donnés','Sécurisation du logement']},
+vol:{n:'Vol ou dégradation',un:'un vol ou des dégradations',obj:1,veh:1,vo:1,roles:RO,c:[['nat','Nature',['Vol simple','Vol dans un véhicule','Vol de véhicule','Vol à l’étalage','Dégradation']],['bien','Type de lieu',HAB],['avant','Début de la période des faits'],['decouv','Découverte des faits'],['mode','Mode opératoire'],['video','Vidéosurveillance',ON]],tr:1,m:['Prise de photographies','Relevé de traces','Recherches aux alentours','Enquête de voisinage','Recherche d’images vidéo','Recueil des déclarations','Interpellation']},
+differend:{n:'Différend',un:'un différend',roles:RO,c:[['nat','Nature',['Familial','De voisinage','Commercial','Locatif','Autre']],['bien','Type de lieu',HAB],['sit','Situation à l’arrivée',['Calme','Tendue','Altercation en cours']],['viol','Violences constatées',ON],['arme','Arme ou objet utilisé'],['enf','Mineurs présents',ON],['degl','Dégâts matériels',ON]],m:['Séparation des parties','Apaisement de la situation','Appel des secours','Prise de photographies','Recueil des déclarations','Mise à l’abri de la victime','Interpellation','Orientation vers un dépôt de plainte']},
+tapage:{n:'Tapage',un:'un tapage',roles:RO,c:[['nat','Origine du bruit',['Musique','Voix et cris','Animaux','Travaux','Véhicule']],['bien','Type de lieu',HAB],['aud','Audible depuis la voie publique',ON],['duree','Durée constatée'],['ident','Auteur identifié',ON],['suite','Suite donnée',['Rappel à l’ordre','Verbalisation','Bruit cessé à l’arrivée','Aucune']]],m:['Constatation du bruit','Prise de contact avec l’auteur','Prise de contact avec le requérant','Recueil des déclarations','Second passage effectué']},
+controle:{n:'Contrôle routier',un:'un contrôle routier',veh:1,t:['arrivee','fin'],roles:['Conducteur','Passager'],c:[['motif','Motif du contrôle',['Contrôle préventif','Infraction constatée','Comportement suspect','Opération programmée']],['permis','Permis de conduire',['Valide','Non présenté','Suspendu','Absent']],['assur','Assurance',['Valide','Non présentée','Absente']],['ct','Contrôle technique',['Valide','Périmé','Non présenté','Non concerné']],['infra','Infraction relevée']],m:['Vérification des documents','Contrôle visuel du véhicule','Dépistages réalisés','Verbalisation','Immobilisation du véhicule','Véhicule laissé libre']},
+alcool:{n:'Alcool ou stupéfiants au volant',un:'une conduite sous l’emprise supposée d’alcool ou de stupéfiants',veh:1,t:['arrivee','fin'],roles:['Conducteur','Passager'],c:[['motif','Motif du contrôle',['Contrôle préventif','Infraction constatée','Accident','Comportement suspect']],['comp','Comportement constaté'],['taux','Résultat de la vérification'],['permis','Permis de conduire',['Valide','Non présenté','Suspendu','Absent']],['suite','Suite donnée',['Laissé libre','Rétention du permis','Placement en dégrisement','Garde à vue']]],m:['Dépistage alcool','Dépistage stupéfiants','Vérification du taux','Notification des droits','Immobilisation du véhicule','Prise en charge par un proche']},
+violences:{n:'Violences intrafamiliales',un:'des violences intrafamiliales',roles:['Victime','Mis en cause','Témoin','Requérant'],c:[['lien','Lien entre les parties'],['bien','Type de lieu',HAB],['sit','Situation à l’arrivée',['Calme','Tendue','Altercation en cours','Auteur absent']],['faits','Nature des violences',['Verbales','Physiques','Verbales et physiques','Menaces']],['trac','Lésions visibles',ON],['enf','Mineurs présents',ON],['antec','Faits antérieurs signalés',ON],['arme','Arme présente au domicile',ON]],m:['Séparation des parties','Mise en sécurité de la victime','Appel des secours','Évaluation du danger','Prise de photographies','Recueil séparé des déclarations','Information sur les droits','Orientation vers une association','Interpellation','Avis au magistrat']},
+rixe:{n:'Rixe',un:'une rixe',i:'violences',roles:RO,c:[['bien','Type de lieu',HAB.concat('Débit de boissons')],['nb','Nombre de participants','num'],['sit','Situation à l’arrivée',['En cours','Terminée','Participants dispersés']],['arme','Arme ou objet utilisé'],['video','Vidéosurveillance',ON]],m:['Demande de renfort','Séparation des participants','Appel des secours','Relevé des identités','Recueil des déclarations','Recherche d’images vidéo','Interpellation']},
+suspect:{n:'Personne ou véhicule suspect',un:'une présence suspecte',veh:1,vo:1,roles:['Requérant','Témoin','Personne contrôlée'],c:[['fait','Faits signalés'],['sig','Signalement'],['dir','Direction prise'],['trouve','Trouvé sur place',ON]],m:['Patrouille du secteur','Contrôle d’identité','Contrôle du véhicule','Prise de contact avec le requérant','Passages réguliers prévus']},
+disparition:{n:'Disparition inquiétante',un:'une disparition inquiétante',roles:['Personne disparue','Requérant','Témoin'],c:[['vu','Vu pour la dernière fois'],['sig','Signalement physique'],['vet','Tenue vestimentaire'],['moyen','Moyen de déplacement'],['vuln','Vulnérabilité particulière'],['tel','Téléphone emporté',ON],['habit','Lieux habituels']],m:['Visite du domicile','Diffusion du signalement','Contact avec les proches','Contact avec les hôpitaux','Recherches aux alentours','Demande de moyens supplémentaires','Avis au magistrat']},
+deces:{n:'Découverte de personne décédée',un:'la découverte d’une personne décédée',roles:['Personne décédée','Requérant','Témoin','Proche'],c:[['bien','Type de lieu',HAB],['decouv','Découverte'],['vu','Vue en vie pour la dernière fois'],['acces','Accès au lieu',['Ouvert','Fermé de l’intérieur','Ouvert par les secours']],['desordre','Désordre apparent',ON],['medecin','Médecin sur place'],['ind','Éléments suspects',ON]],m:['Gel des lieux','Constat par le médecin','Prise de photographies','Avis au magistrat','Recueil des déclarations','Avis à la famille','Prise en charge par les pompes funèbres']},
+secours:{n:'Assistance à personne',un:'une assistance à personne',roles:['Personne assistée','Requérant','Témoin'],c:[['motif','Motif',['Malaise','Chute','Personne ne répondant plus','Personne désorientée','Autre']],['bien','Type de lieu',HAB],['acces','Accès au lieu',['Libre','Ouverture par un proche','Ouverture forcée']],['evac','Évacuation',['Aucune','Par les pompiers','Par le SAMU']],['dest','Destination']],m:['Premiers secours','Appel des secours','Ouverture de porte','Avis à la famille','Sécurisation du logement']},
+incendie:{n:'Incendie',un:'un incendie',veh:1,vo:1,roles:['Victime','Requérant','Témoin','Occupant'],c:[['feu','Élément en feu',['Habitation','Véhicule','Végétation','Poubelle','Bâtiment professionnel']],['depart','Point de départ apparent'],['orig','Origine apparente',['Accidentelle','Volontaire','Indéterminée']],['prop','Propagation',ON],['evac','Personnes évacuées','num'],['reloge','Relogement nécessaire',ON]],m:['Périmètre de sécurité','Évacuation des occupants','Régulation de la circulation','Prise de photographies','Recueil des déclarations','Gel des lieux','Contact avec la mairie']},
+animal:{n:'Animal errant ou dangereux',un:'un animal errant',roles:['Propriétaire','Requérant','Témoin','Victime'],c:[['esp','Espèce et description'],['nb','Nombre','num'],['ident','Identification',['Puce ou tatouage','Collier','Aucune']],['danger','Danger pour la circulation',ON],['mors','Morsure',ON],['suite','Suite donnée',['Rendu au propriétaire','Pris en charge par la fourrière','Capturé','Non retrouvé']]],m:['Sécurisation de la route','Recherche du propriétaire','Contact avec la mairie','Contact avec un vétérinaire','Capture']},
+autre:{n:'Autre intervention',un:'une intervention',roles:RO,c:[['nat','Nature'],['bien','Type de lieu',HAB],['const','Constatations','long']],m:['Prise de photographies','Recueil des déclarations','Sécurisation des lieux','Compte rendu au centre opérationnel']}};
+const CAT=[['Route',['accident','controle','alcool']],['Atteintes aux biens',['cambriolage','vol','incendie']],['Personnes',['violences','differend','rixe','disparition','secours','deces']],['Tranquillité et surveillance',['tapage','suspect','animal','autre']]];
+const GR=['Gendarme adjoint volontaire','Élève gendarme','Gendarme','Maréchal des logis-chef','Adjudant','Adjudant-chef','Major','Sous-lieutenant','Lieutenant','Capitaine','Chef d’escadron','Lieutenant-colonel','Colonel'];
+const QU=['Officier de police judiciaire','Agent de police judiciaire','Agent de police judiciaire adjoint'];
+const CAD=['Enquête de flagrance','Enquête préliminaire','Recherche des causes de la mort (article 74 du CPP)','Disparition inquiétante (article 74-1 du CPP)','Police de la route','Police administrative','Simple intervention'],ORI=['Centre opérationnel','Appel à l’unité','Requérant à l’accueil','Initiative de la patrouille','Autre service'];
+const ID=[['grade','Grade',GR],['nom','Nom'],['prenom','Prénom'],['unite','Unité'],['qual','Qualité judiciaire',QU]];
+const GL={team:{n:'Collègues',one:'Collègue',add:'Ajouter un collègue',f:[...ID,['fct','Fonction','opt'],['tel','Téléphone','opt']]},tel:{n:'Contacts',one:'Contact',add:'Ajouter un contact',f:[['nom','Nom'],['num','Numéro'],['note','Précision','opt']]},notes:{n:'Mes mémos',one:'Mémo',add:'Ajouter un mémo',f:[['nom','Titre'],['txt','Contenu','long']]}};
+const MEMO={arriv:['Arrivée sur les lieux','Se protéger et sécuriser la zone.\nPorter ou faire porter secours.\nRendre compte de la situation.\nPréserver les traces et limiter les passages.\nIdentifier les personnes présentes avant leur départ.\nSéparer les parties et les témoins.\nNoter les heures et les services présents.\nPhotographier avant toute modification.'],radio:['Compte rendu radio','Qui : ton indicatif et ton unité.\nOù : commune, rue, point de repère.\nQuoi : nature des faits, situation actuelle.\nBilan : victimes, blessés, dangers.\nMoyens : présents sur place, demandés.\nSuite : ce que tu fais maintenant.'],sig:['Signalement d’une personne','Sexe et âge apparent.\nTaille et corpulence.\nCheveux, barbe, lunettes.\nHaut, bas, chaussures, couvre-chef.\nSac ou objet porté.\nSigne particulier.\nDirection et moyen de fuite.'],car:['Signalement d’un véhicule','Type, marque et modèle.\nCouleur.\nImmatriculation, même partielle.\nNombre d’occupants.\nDégâts ou signe distinctif.\nDirection prise et heure.'],alpha:['Alphabet phonétique','A  Alpha\nB  Bravo\nC  Charlie\nD  Delta\nE  Echo\nF  Foxtrot\nG  Golf\nH  Hotel\nI  India\nJ  Juliett\nK  Kilo\nL  Lima\nM  Mike\nN  November\nO  Oscar\nP  Papa\nQ  Quebec\nR  Romeo\nS  Sierra\nT  Tango\nU  Uniform\nV  Victor\nW  Whiskey\nX  X-ray\nY  Yankee\nZ  Zulu'],num:['Numéros d’urgence','15  SAMU\n17  Police et gendarmerie\n18  Sapeurs-pompiers\n112  Urgences, numéro européen\n114  Urgences par SMS, personnes sourdes ou malentendantes\n119  Enfance en danger\n196  Secours en mer\n3919  Violences femmes info\n116 000  Enfants disparus']};
+const GEN=[['commune','Commune'],['lieu','Lieu précis'],['date','Date','date'],['orig','Origine de la saisine',ORI],['cadre','Cadre juridique',CAD],['ref','Référence'],['unite','Unité'],['redac','Rédacteur'],['qual','Qualité judiciaire',QU],['equip','Équipiers','opt']];
+const full=p=>[p.grade,p.prenom,p.nom].filter(Boolean).join(' ');
+const TN=[['appel','Appel'],['depart','Départ'],['arrivee','Arrivée'],['fin','Fin']];
+const VEH=[['modele','Modèle et couleur'],['plaque','Immatriculation'],['sens','Sens de circulation'],['roule','Véhicule roulant',ON]];
+const OBJ=[['nom','Désignation'],['marque','Marque ou numéro','opt'],['etat','Situation',['Volé','Dégradé','Retrouvé']],['val','Valeur estimée (€)','num']];
+const AVI=['Centre opérationnel','OPJ de permanence','Commandant d’unité','Magistrat de permanence','Maire','Autre'];
+const SERV=['Sapeurs-pompiers','SAMU','Maire','Police municipale','Dépanneur','Service des routes','Serrurier','Autre'];
+
+/* trames */
+const TPL=`PROCÈS-VERBAL DE TRANSPORT, CONSTATATIONS ET MESURES PRISES
+Unité : {UNITE}
+Référence : {REFERENCE}
+
+Le {DATE}, nous soussigné {REDACTEUR}, assisté de {EQUIPIER}, rapportons les opérations suivantes.
+
+SAISINE
+À {H_APPEL}, nous sommes avisés d’un accident de la circulation survenu à {COMMUNE}, {LIEU}. Nous quittons l’unité à {H_DEPART} et arrivons sur les lieux à {H_ARRIVEE}.
+
+ÉTAT DES LIEUX
+{CIRCONSTANCES}
+
+VÉHICULES
+{VEHICULES}
+
+PERSONNES
+{PERSONNES}
+
+SERVICES PRÉSENTS
+{SERVICES}
+
+MESURES PRISES
+{MESURES}
+
+DÉCLARATIONS
+{DECLARATIONS}
+
+OBSERVATIONS
+{OBSERVATIONS}
+
+CLÔTURE
+Nos opérations sur les lieux prennent fin à {H_FIN}. {PHOTOS}
+
+Le rédacteur : {REDACTEUR}`;
+
+const TPLS={};
+for(const k in TY)if(k!='accident')TPLS[k]=(TY[k].t?`PROCÈS-VERBAL DE CONSTATATIONS
+Unité : {UNITE}
+Référence : {REFERENCE}
+
+Le {DATE}, à {H_ARRIVEE}, nous soussigné {REDACTEUR}, assisté de {EQUIPIER}, intervenons pour {NATURE} à {COMMUNE}, {LIEU}.`:`PROCÈS-VERBAL DE TRANSPORT, CONSTATATIONS ET MESURES PRISES
+Unité : {UNITE}
+Référence : {REFERENCE}
+
+Le {DATE}, nous soussigné {REDACTEUR}, assisté de {EQUIPIER}, rapportons les opérations suivantes.
+
+SAISINE
+À {H_APPEL}, nous sommes avisés pour {NATURE} à {COMMUNE}, {LIEU}. Nous quittons l’unité à {H_DEPART} et arrivons sur les lieux à {H_ARRIVEE}.`)+`
+
+CONSTATATIONS
+{CONSTATATIONS}
+${TY[k].veh?'\nVÉHICULES\n{VEHICULES}\n':''}${TY[k].obj?'\nOBJETS ET PRÉJUDICE\n{OBJETS}\n':''}
+PERSONNES
+{PERSONNES}
+
+SERVICES PRÉSENTS
+{SERVICES}
+
+MESURES PRISES
+{MESURES}
+
+DÉCLARATIONS
+{DECLARATIONS}
+
+OBSERVATIONS
+{OBSERVATIONS}
+
+CLÔTURE
+Nos opérations prennent fin à {H_FIN}. {PHOTOS}
+
+Le rédacteur : {REDACTEUR}`;
+TPLS.accident=TPL;
+for(const k in TPLS)TPLS[k]=TPLS[k].replace('Référence : {REFERENCE}','Référence : {REFERENCE}\nCadre juridique : {CADRE}').replace('soussigné {REDACTEUR},','soussigné {REDACTEUR}, {QUALITE_REDACTEUR},').replace('SAISINE\nÀ {H_APPEL}, nous sommes avisés','SAISINE\nOrigine : {ORIGINE}.\nÀ {H_APPEL}, nous sommes avisés').replace('DÉCLARATIONS\n','AVIS\n{AVIS}\n\nDÉCLARATIONS\n');
+TPLS.audition=`PROCÈS-VERBAL D’AUDITION
+Unité : {UNITE}
+Référence : {REFERENCE}
+
+Le {DATE}, à {COMMUNE}, nous soussigné {REDACTEUR}, {QUALITE_REDACTEUR}, recueillons les déclarations de la personne suivante.
+
+IDENTITÉ
+Nom : {NOM}
+Date de naissance : {NAISSANCE}
+Adresse : {ADRESSE}
+Profession : {PROFESSION}
+Téléphone : {TELEPHONE}
+Qualité : {QUALITE}
+
+DÉCLARATION
+L’audition débute à {H_DEBUT}.
+{DECLARATION}
+L’audition prend fin à {H_FIN}. Lecture faite par elle-même, la personne persiste et signe.
+
+La personne entendue : {NOM}
+
+Le rédacteur : {REDACTEUR}`;
+
+TPLS.cr=`COMPTE RENDU D’INTERVENTION
+Référence : {REFERENCE}
+
+Le {DATE}, intervention pour {NATURE} à {COMMUNE}, {LIEU}.
+{HORAIRES}
+
+BILAN
+{BILAN}
+
+SERVICES PRÉSENTS
+{SERVICES}
+
+MESURES PRISES
+{MESURES}
+
+{REDACTEUR}, {UNITE}`;
+for(const k in TPLS)if(TY[k])TPLS[k]=TPLS[k].replace('SERVICES PRÉSENTS\n','INFRACTIONS\n{INFRACTIONS}\n\nSERVICES PRÉSENTS\n');
+const blank=(type='accident')=>({id:Date.now()+''+Math.random(),type,date:today(),t:{},mesures:[],traces:[],veh:[],per:[],obj:[],sec:[],avis:[],inf:[],pho:[]});
+const D1=()=>({...blank(),demo:1,cadre:CAD[1],ref:'INT-0042',unite:'Brigade de Valmont',redac:'Adjudant Morel',qual:QU[0],orig:ORI[0],equip:'Gendarme Lenoir',commune:'Valmont',lieu:'carrefour de la route du Port et de l’avenue des Pins',vit:'50',t:{appel:'14:12',depart:'14:15',arrivee:'14:27'},meteo:'Pluie',chaussee:'Mouillée',lumiere:'Plein jour',choc:'Choc latéral',mesures:['Balisage de la zone','Circulation alternée','Prise de photographies'],
+veh:[{modele:'Berline grise',plaque:'SIM-101-A',sens:'route du Port vers le centre',degats:['Avant gauche'],roule:'Non'},{modele:'Utilitaire blanc',plaque:'SIM-202-B',sens:'avenue des Pins vers le port',degats:['Flanc droit'],roule:'Oui'}],
+per:[{role:'Conducteur',veh:'A',nom:'Lucas Ferrand',ne:'',etat:'Blessé léger',alc:'Négatif',stup:'Négatif',dit:'Je n’ai pas vu l’utilitaire arriver, la chaussée glissait.'},{role:'Conducteur',veh:'B',nom:'Inès Caron',ne:'1991-04-09',etat:'Indemne'}],sec:[{nom:'Sapeurs-pompiers',h:'14:31',note:'prise en charge du conducteur A'}]});
+const D2=()=>({...blank('cambriolage'),demo:1,cadre:CAD[0],avis:[{nom:'OPJ de permanence',h:'19:10',note:'poursuite des constatations'}],ref:'INT-0041',unite:'Brigade de Valmont',redac:'Adjudant Morel',qual:QU[0],orig:ORI[0],equip:'Gendarme Lenoir',commune:'Valmont',lieu:'8, impasse des Mimosas',t:{appel:'18:40',depart:'18:44',arrivee:'18:58',fin:'20:05'},bien:'Maison',avant:'ce jour à 8 h 15',decouv:'ce jour à 18 h 30',acces:'Porte-fenêtre',mode:'Effraction',sortie:'Porte-fenêtre',fouille:'Fouille partielle',alarme:'Absente',video:'Non',traces:['Traces d’outil'],obj:[{nom:'Ordinateur portable',marque:'',etat:'Volé',val:'900'},{nom:'Porte-fenêtre du salon',marque:'',etat:'Dégradé',val:'600'}],per:[{role:'Victime',nom:'Paul Garnier',ne:'1978-11-02',adr:'8, impasse des Mimosas, Valmont',etat:'Indemne',dit:'En rentrant du travail, j’ai trouvé la porte-fenêtre du salon forcée.'}],mesures:['Gel des lieux','Prise de photographies','Relevé de traces','Enquête de voisinage']});
+let S={v:3,l:[D1(),D2()],cur:0,nav:[{p:'home'}],tpls:{},me:{},srv:{},team:[],tel:[],notes:[],fav:[],shut:false},Q='',db=null,dl=null,undo=null,tm;
+const migrate=s=>{if(!s?.l?.length)return null;if(s.v!=3){for(const f of s.l){f.type??='accident';f.obj??=[];f.traces??=[];f.avis??=[];f.inf??=[];if(f.demo){f.ref=(f.ref||'').replace(/^RP-/,'INT-');for(const v of f.veh)v.plaque=(v.plaque||'').replace(/^RP-(\d+)-V(.)$/,'SIM-$1-$2')}}s.tpls=s.tpl&&s.tpl!==TPL?{accident:s.tpl}:{};s.nav=[{p:'home'}];s.shut=false;s.l.push(D2());s.v=3;delete s.tpl;delete s.tab;delete s.home}for(const f of s.l){f.avis??=[];f.inf??=[]}s.fav??=[];s.nav??=[{p:'home'}];s.me??={};s.srv??={};s.team??=[];s.tel??=[];s.notes??=[];return s};
+const F=()=>S.l[S.cur],V=()=>S.nav[S.nav.length-1];
+const at=(p,v)=>{const k=p.split('.'),z=k.pop();let o=['me','srv','team','tel','notes'].includes(k[0])?S:F();for(const x of k)o=o[x];if(v!==undefined)o[z]=v;return o[z]};
+const save=()=>{if(db)try{db.transaction('s','readwrite').objectStore('s').put(S,'s').onerror=e=>e.preventDefault()}catch(e){}};
+const say=(m,u)=>{undo=u||null;const t=$('toast');t.firstChild.textContent=m;t.lastChild.hidden=!u;t.hidden=false;clearTimeout(tm);tm=setTimeout(()=>t.hidden=true,u?8000:3500)};
+const times=f=>TN.filter(([k])=>!TY[f.type].t||TY[f.type].t.includes(k)).map(([k,n])=>[k,TY[f.type].t&&k=='arrivee'?'Début':n]);
+const perFields=(f,p)=>[['role','Qualité',TY[f.type].roles],...(/Cond|Pass/.test(p.role||'')&&f.veh.length?[['veh','Véhicule',f.veh.map((_,i)=>L(i))]]:[]),['nom','Nom et prénom'],['ne','Date de naissance','date'],['adr','Adresse','opt'],['prof','Profession','opt'],['tel','Téléphone','opt'],['etat','État',ETATS],...(p.role=='Conducteur'?[['alc','Dépistage alcool',TESTS],['stup','Dépistage stupéfiants',TESTS]]:[])];
+
+/* contrôle des oublis : n libellé, k section, i élément */
+const missing=f=>{const o=[],T=TY[f.type],a=(c,n,k,i)=>{if(!c)o.push({n,k,i})},fs=(o,l,k,i,pre='')=>{for(const[x,n,ty]of l)if(ty!='opt')a(o[x],pre+(pre?low(n):n),k,i)};
+for(const[k,n]of times(f))a(f.t[k],'Heure : '+low(n),'time');
+fs(f,GEN,'gen');fs(f,T.c,'cons');if(T.tr)a(f.traces.length,'Traces relevées','cons');
+if(T.veh&&!T.vo)a(f.veh.length,'Au moins un véhicule','veh');f.veh.forEach((v,i)=>{const p='Véhicule '+L(i)+' : ';fs(v,VEH,'veh',i,p);if(f.type=='accident')a((v.degats||[]).length,p+'dégâts','veh',i)});
+if(T.obj){a(f.obj.length,'Au moins un objet','obj');f.obj.forEach((v,i)=>fs(v,OBJ,'obj',i,(v.nom||'Objet '+(i+1))+' : '))}
+a(f.per.length,'Au moins une personne','per');f.per.forEach((p,i)=>{const n=(p.nom||'Personne '+(i+1))+' : ';fs(p,perFields(f,p),'per',i,n);a(p.dit,n+'déclaration','per',i)});
+f.sec.forEach((s,i)=>{const n=(s.nom||'Service '+(i+1))+' : ';a(s.nom,n+'nom','sec',i);a(s.h,n+'heure d’arrivée','sec',i)});f.avis.forEach((s,i)=>{a(s.nom,'Avis : destinataire','avis',i);a(s.h,'Avis : heure','avis',i)});a(f.mesures.length,'Mesures prises','mes');return o};
+
+/* rédaction : [crochets] = information manquante */
+const need=(v,n)=>v?String(v):'['+low(n)+']';
+const money=n=>String(n).replace(/\B(?=(\d{3})+$)/g,'\u00a0')+' €';
+const vals=(f,pi)=>{const t=f.t,T=TY[f.type],who=(p,i)=>need(p.nom,'nom personne '+(i+1)),acc=f.type=='accident';
+const role=p=>(p.role||'[qualité]')+(p.veh&&/Cond|Pass/.test(p.role||'')?' du véhicule '+p.veh:'');
+const cons=T.c.map(([k,n,ty])=>ty=='long'?need(f[k],n):`${n} : ${need(f[k],n)}.`).join('\n')+(T.tr?`\nTraces : ${need(f.traces.map(low).join(', '),'traces')}.`:'');
+const v={UNITE:need(f.unite,'unité'),REFERENCE:need(f.ref,'référence'),DATE:need(day(f.date),'date'),REDACTEUR:need(f.redac,'rédacteur'),EQUIPIER:need(f.equip,'équipier'),COMMUNE:need(f.commune,'commune'),LIEU:need(f.lieu,'lieu précis'),NATURE:T.un,
+HORAIRES:times(f).map(([k,n])=>n+' : '+need(hm(t[k]),'heure')).join('. ')+'.',BILAN:(()=>{const n=x=>f.per.filter(p=>p.etat==x).length,P=(c,a,b)=>c?c+' '+(c>1?b:a)+'. ':'';return(P(f.per.length,'personne concernée','personnes concernées')+P(n('Décédé'),'personne décédée','personnes décédées')+P(n('Blessé grave'),'blessé grave','blessés graves')+P(n('Blessé léger'),'blessé léger','blessés légers')+P(n('Indemne'),'indemne','indemnes')+P(f.veh.length,'véhicule concerné','véhicules concernés')).trim()||'[personnes concernées]'})(),
+H_APPEL:need(hm(t.appel),'heure d’appel'),H_DEPART:need(hm(t.depart),'heure de départ'),H_ARRIVEE:need(hm(t.arrivee),'heure d’arrivée'),H_FIN:need(hm(t.fin),'heure de fin'),CONSTATATIONS:cons,CADRE:need(f.cadre,'cadre juridique'),ORIGINE:f.orig?low(f.orig):'[origine de la saisine]',QUALITE_REDACTEUR:need(low(f.qual),'qualité judiciaire'),AVIS:f.avis.map(a=>`${need(a.nom,'destinataire')} avisé à ${need(hm(a.h),'heure')}${a.note?'. Instructions : '+a.note:''}.`).join('\n')||'Aucun avis particulier.',
+CIRCONSTANCES:acc?`Nature de l’accident : ${need(f.choc,'nature')}.\nMétéo : ${need(f.meteo,'météo')}. Chaussée : ${need(f.chaussee,'état de la chaussée')}. Luminosité : ${need(f.lumiere,'luminosité')}.\nVitesse maximale autorisée : ${need(f.vit,'vitesse')} km/h.`:cons,
+VEHICULES:f.veh.map((v,i)=>`Véhicule ${L(i)} : ${need(v.modele,'modèle')}, immatriculé ${need(v.plaque,'plaque')}, circulant ${need(v.sens,'sens de circulation')}. Dégâts constatés : ${(v.degats||[]).length?v.degats.join(', ').toLowerCase():acc?'[dégâts]':'aucun'}. Véhicule roulant : ${need(low(v.roule),'oui ou non')}.`).join('\n')||(T.vo?'Aucun véhicule concerné.':'[véhicules]'),
+OBJETS:f.obj.length?f.obj.map((o,i)=>`- ${need(o.nom,'désignation')}${o.marque?' ('+o.marque+')':''} : ${need(low(o.etat),'situation')}, valeur estimée ${o.val?money(o.val):'[valeur]'}.`).join('\n')+`\nPréjudice total estimé : ${money(f.obj.filter(o=>o.etat!='Retrouvé').reduce((s,o)=>s+(parseFloat(String(o.val||0).replace(/\s/g,'').replace(',','.'))||0),0))}.`:'[objets]',
+PERSONNES:f.per.map((p,i)=>`${who(p,i)}${p.ne?', né(e) le '+day(p.ne):''}${p.adr?', demeurant '+p.adr:''}. ${role(p)}. État : ${need(low(p.etat),'état')}.${p.role=='Conducteur'?` Dépistage alcool : ${need(low(p.alc),'résultat')}. Dépistage stupéfiants : ${need(low(p.stup),'résultat')}.`:''}`).join('\n')||'[personnes]',
+INFRACTIONS:f.inf.map(x=>`- NATINF ${x.n} : ${x.q}${x.nat?' ('+low(x.nat)+')':''}.`).join('\n')||'Aucune infraction relevée.',
+SERVICES:f.sec.map(s=>`${need(s.nom,'service')}, sur place à ${need(hm(s.h),'heure')}${s.note?' : '+s.note:''}.`).join('\n')||'Aucun service extérieur présent.',
+MESURES:f.mesures.map(m=>'- '+m+'.').join('\n')||'[mesures prises]',
+DECLARATIONS:f.per.map((p,i)=>p.dit?`${who(p,i)} déclare : « ${p.dit} »`:'').filter(Boolean).join('\n')||'Aucune déclaration recueillie.',
+OBSERVATIONS:f.obs||'Néant.',PHOTOS:f.pho.length?`Une planche de ${f.pho.length} photographie${f.pho.length>1?'s':''} est jointe.`:''};
+if(pi!=null){const p=f.per[pi]||{};return{UNITE:v.UNITE,REFERENCE:v.REFERENCE,DATE:v.DATE,COMMUNE:v.COMMUNE,REDACTEUR:v.REDACTEUR,QUALITE_REDACTEUR:v.QUALITE_REDACTEUR,PROFESSION:p.prof||'non précisée',TELEPHONE:p.tel||'non précisé',H_DEBUT:need(hm(p.h1),'heure de début'),H_FIN:need(hm(p.h2),'heure de fin'),NOM:who(p,pi),NAISSANCE:need(day(p.ne),'date de naissance'),ADRESSE:need(p.adr,'adresse'),QUALITE:role(p),DECLARATION:p.dit?`« ${p.dit} »`:'[déclaration]'}}return v};
+const TNAME=k=>k=='audition'?'Audition':k=='cr'?'Compte rendu bref':'PV · '+TY[k].n;
+const tplOf=k=>S.tpls[k]??TPLS[k];
+const docText=()=>{const f=F(),d=V(),a=d.d=='aud',v=vals(f,a?d.i:null);return tplOf(a?'audition':d.d=='cr'?'cr':f.type).replace(/\{([A-Z_]+)\}/g,(m,k)=>k in v?v[k]:m).replace(', assisté de [équipier]','').replace(/ ([:»?!;€])/g,'\u00a0$1').replace(/« /g,'«\u00a0').replace(/(\d\d) h (\d\d)/g,'$1\u00a0h\u00a0$2')};
+
+/* visuels */
+const COL={};CAT.forEach(([,l],i)=>l.forEach(k=>COL[k]=['#2b67c7','#a8701a','#b8433a','#2a7f79'][i]));
+const kb=(i,c)=>`<span class="k" style="--c:${c||'#5b6b80'}">${ic(i)}</span>`;
+const kt=t=>kb(TY[t].i||t,COL[t]);
+const tops={};
+const topo=seed=>{if(tops[seed])return tops[seed];let h=7;for(const c of String(seed))h=(h*31+c.charCodeAt(0))>>>0;const R=()=>(h=(h*1664525+1013904223)>>>0)/4294967296,G=Array.from({length:7},()=>[R()*440,R()*280,45+R()*85,(R()*1.500-.400)]),z=(x,y)=>G.reduce((s,[a,b,w,k])=>s+k*Math.exp(-((x-a)**2+(y-b)**2)/(2*w*w)),x/900),q=8;let d='';const g=[];for(let j=0;j<=35;j++){g[j]=[];for(let i=0;i<=54;i++)g[j][i]=z(i*q,j*q)}
+for(let l=-.4;l<2.400;l+=.1)for(let j=0;j<35;j++)for(let i=0;i<54;i++){const a=g[j][i]-l,b=g[j][i+1]-l,c=g[j+1][i+1]-l,e=g[j+1][i]-l,p=[];if(a*b<0)p.push([i+a/(a-b),j]);if(b*c<0)p.push([i+1,j+b/(b-c)]);if(e*c<0)p.push([i+e/(e-c),j+1]);if(a*e<0)p.push([i,j+a/(a-e)]);for(let k=0;k+1<p.length;k+=2)d+='M'+p[k].map(v=>(v*q).toFixed(1))+'L'+p[k+1].map(v=>(v*q).toFixed(1))}
+return tops[seed]=`<svg class="topo" viewBox="0 0 432 280" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="${d}"/></svg>`};
+const nf=f=>{let n=times(f).length+GEN.length-1+TY[f.type].c.length+2+f.veh.length*4+f.per.length*5+f.obj.length*3;return n};
+const pct=f=>{const m=missing(f).length;return m?Math.max(4,Math.min(98,Math.round(100*(1-m/Math.max(nf(f),m+1))))):100};
+const ring=f=>{const k=pct(f);return`<svg class="ring" viewBox="0 0 42 42" role="img" aria-label="Rempli à ${k} %"><circle cx="21" cy="21" r="18" fill="none" stroke="var(--fill)" stroke-width="3.500"/><circle cx="21" cy="21" r="18" fill="none" stroke="${k==100?'var(--ok)':'var(--a)'}" stroke-width="3.500" stroke-linecap="round" pathLength="100" stroke-dasharray="${k} 100" transform="rotate(-90 21 21)"/>${k==100?'<path d="M15 21.500l4 4 8-8.500" fill="none" stroke="var(--ok)" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/>':`<text x="21" y="25.300" text-anchor="middle">${k}</text>`}</svg>`};
+const card=(f,i)=>`<button class="r it" data-open="${i}">${kt(f.type)}<span class="t">${esc(TY[f.type].n)}<span>${esc([f.commune,f.ref].filter(Boolean).join(' · ')||day(f.date))}${f.demo?' · exemple':''}</span></span>${ring(f)}</button>`;
+const mins=(a,b)=>{const n=x=>x.split(':')[0]*60+ +x.split(':')[1];return(n(b)-n(a)+1440)%1440};
+const line=f=>{const T=times(f);return`<div class="tl lift" style="--n:${T.length}">${T.map(([k,n],i)=>{const v=f.t[k],p=i&&f.t[T[i-1][0]];return v?`<label class="on"><b>${esc(v)}</b>${n}<small>${p?'+ '+mins(p,v)+' min':''}</small><input id="t.${k}" data-p="t.${k}" type="time" value="${esc(v)}" aria-label="${n}"></label>`:`<button data-now="t.${k}"><b>Noter</b>${n}</button>`}).join('')}</div>`};
+const paper=t=>esc(t).replace(/\[[^\]]+\]/g,'<mark>$&</mark>').split('\n').map((x,i)=>{const c=x.trim();return!i?`<h3>${c}</h3>`:!c?'<div class="n"></div>':c.length>3&&c===c.toUpperCase()&&/[A-Z]{3}/.test(c)&&!/[:<\[]/.test(c)?`<h4>${c}</h4>`:`<p>${c}</p>`}).join('');
+/* base NATINF : fichier officiel importé, gardé sur l'appareil */
+let N=null,nq='',nm='mots',nd='',nr=null,busy=false,ai=null,nk='';
+const bad=t=>t?`<span class="bd ${/^crime/i.test(t)?'C':/^d[ée]lit/i.test(t)?'D':''}">${esc(t.replace(/contravention de (la )?(classe )?/i,'Contrav. '))}</span>`:'';
+const nz=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/œ/g,'oe').replace(/[^a-z0-9]+/g,' ').trim();
+const STOP=new Set('le la les un une des du de d l a au aux en et ou par pour avec sans sur dans qui que son sa ses est il elle on ce cette'.split(' '));
+const SYN={cambriolage:['vol effraction','vol local d habitation','vol escalade'],voiture:['vehicule'],auto:['vehicule'],moto:['motocyclette','vehicule'],trottinette:['engin de deplacement personnel'],cannabis:['stupefiant'],drogue:['stupefiant'],stup:['stupefiant'],stups:['stupefiant'],alcool:['alcool','etat alcoolique','ivresse'],coups:['violence'],frappe:['violence'],bagarre:['violence'],tag:['inscription','dessin'],bruit:['bruit','tapage'],fuite:['delit de fuite','fuite'],insulte:['injure','outrage'],insultes:['injure','outrage'],degradation:['degradation','destruction','deterioration'],rodeo:['rodeo','manoeuvre'],portable:['telephone'],squat:['domicile d autrui','introduction'],couteau:['arme'],conjoint:['conjoint','concubin']};
+const stem=w=>w.length>4?w.replace(/(aux|es|s|x|e)$/,''):w;
+const find=(q,max=60,cat='')=>{if(!N)return[];const t=nz(q).split(' ').filter(w=>w&&!STOP.has(w));if(!t.length)return[];if(t.length==1&&/^\d+$/.test(t[0]))return N.rows.filter(x=>String(x[0]).startsWith(t[0])).sort((a,b)=>a[0]-b[0]).slice(0,max);
+N.ix??=N.rows.map(x=>' '+nz(x[1])+' ');const alt=t.map(w=>(SYN[w]||[w]).map(a=>a.split(' ').map(stem))),o=[];
+N.ix.forEach((h,i)=>{if(cat&&!nz(N.rows[i][2]).startsWith(cat))return;let n=0,p=0;for(const A of alt){const a=A.find(g=>g.every(w=>h.includes(' '+w)));if(a){n++;p+=h.indexOf(' '+a[0])/h.length}}if(n)o.push([n*10-p-h.length/90,n,i])});
+const best=o.reduce((m,x)=>Math.max(m,x[1]),0);return o.filter(x=>x[1]==best).sort((a,b)=>b[0]-a[0]).slice(0,max).map(x=>N.rows[x[2]])};
+const natCard=(x,why)=>`<button class="nt" data-nat="${esc(x[0])}">${bad(x[2])}<b>${esc(x[0])}</b><p>${esc(x[1])}</p>${why?`<em>${esc(why)}</em>`:''}</button>`;
+const natRes=()=>{if(!nq.trim()){const f=S.fav.map(n=>N.rows.find(x=>x[0]==n)).filter(Boolean);return f.length?'<h2>Favoris</h2>'+f.map(x=>natCard(x)).join(''):'<p class="note">Exemples : téléphone au volant, vol effraction, défaut d’assurance, ou un numéro.</p>'}const l=find(nq,61,nk);return l.length?`<p class="note" style="margin-bottom:10px">${l.length>60?'60 premiers résultats, précise ta recherche.':l.length+(l.length>1?' résultats':' résultat')}</p>`+l.slice(0,60).map(x=>natCard(x)).join(''):'<p class="empty">Aucune infraction trouvée. Essaie un mot plus simple.</p>'};
+const readCsv=async file=>{const b=await file.arrayBuffer();let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(b)}catch(e){t=new TextDecoder('windows-1252').decode(b)}t=t.replace(/^\ufeff/,'');const top=t.slice(0,6000),sep=[';','\t',','].sort((a,b)=>top.split(b).length-top.split(a).length)[0],R=[];let c='',w=[],q=false;
+for(let i=0;i<t.length;i++){const h=t[i];if(q){if(h=='"'){if(t[i+1]=='"'){c+='"';i++}else q=false}else c+=h}else if(h=='"'&&!c)q=true;else if(h==sep){w.push(c);c=''}else if(h=='\n'){w.push(c.replace(/\r$/,''));R.push(w);w=[];c=''}else c+=h}if(c||w.length){w.push(c);R.push(w)}
+const hi=R.slice(0,20).findIndex(x=>x.some(y=>/natinf|num/.test(nz(y)))&&x.some(y=>/qualif|libell|intitul/.test(nz(y))));if(hi<0)throw 0;const H=R[hi].map(nz),ix=(...p)=>{for(const g of p){const j=H.findIndex(y=>g.test(y));if(j>=0)return j}return-1};
+const a=ix(/num.*natinf|^natinf|^n natinf/,/num/,/natinf/),d=ix(/qualif/,/libell/,/intitul/),e=ix(/^nature/,/nature/),f=ix(/defini/),g=ix(/reprim/,/repress/),v=(x,j)=>j<0?'':(x[j]||'').replace(/\s+/g,' ').trim();
+const rows=R.slice(hi+1).filter(x=>/^\d+$/.test(v(x,a))&&v(x,d)).map(x=>[String(+v(x,a)),v(x,d),v(x,e),v(x,f),v(x,g)]);if(rows.length<3)throw 0;return{name:file.name,date:today(),rows}};
+const putN=()=>{if(db)try{db.transaction('s','readwrite').objectStore('s').put({name:N.name,date:N.date,rows:N.rows},'nat').onerror=e=>e.preventDefault()}catch(e){}};
+const analyse=async()=>{if(!ai)return say('L’analyse n’est pas disponible ici. Utilise les mots-clés.');if(nd.trim().length<12)return say('Décris un peu plus la situation.');busy=true;nr=null;draw();try{
+const w=await ai.json('Tu aides à trouver des infractions dans la nomenclature française NATINF pour un exercice de simulation. Situation : +nd.slice(0,3000)+\nDonne de 4 à 10 recherches courtes (2 à 4 mots chacune) avec le vocabulaire juridique employé dans les qualifications NATINF, une par infraction possible, y compris les circonstances aggravantes. Réponds uniquement en JSON : {"recherches":["..."]}');
+const m=new Map();for(const q of(w?.recherches||[]).slice(0,10))for(const x of find(String(q),14))m.set(x[0],x);const c=[...m.values()].slice(0,120);if(!c.length){nr={l:[],q:''};busy=false;return draw()}
+const z=await ai.json('Situation d’un exercice de simulation : +nd.slice(0,3000)+\nVoici des infractions NATINF candidates, une par ligne (numéro | nature | qualification) :\n'+c.map(x=>x[0]+' | '+x[2]+' | '+x[1]).join('\n')+'\nChoisis uniquement dans cette liste les infractions que les faits décrits peuvent caractériser, 8 au maximum, de la plus pertinente à la moins pertinente. Ne suppose aucun fait absent. Réponds uniquement en JSON : {"infractions":[{"n":"numéro","pourquoi":"une phrase courte en français"}],"a_verifier":"un fait à vérifier qui changerait la qualification, ou vide"}');
+nr={l:(z?.infractions||[]).map(o=>[m.get(String(o.n)),String(o.pourquoi||'')]).filter(o=>o[0]).slice(0,8),q:String(z?.a_verifier||'')}}catch(e){say(e?.code=='rate_limited'?'Trop de demandes. Réessaie dans un moment.':e?.code=='not_granted'?'Analyse non autorisée. Utilise les mots-clés.':'L’analyse a échoué. Réessaie ou utilise les mots-clés.')}busy=false;if(V().p=='nat')draw()};
+/* éléments de liste */
+const fld=(b,[k,n,ty])=>{const p=b+k,v=at(p)??'';
+if(Array.isArray(ty)&&ty.length<4&&ty.join('').length<34&&(!v||ty.includes(v)))return`<div class="r sgr ${ty.join('').length>12?'wide':''}" role="group" aria-label="${n}"><span>${n}</span><div class="sw">${ty.map(o=>`<button data-set="${p}" data-v="${esc(o)}" aria-pressed="${o==v}">${esc(o)}</button>`).join('')}</div></div>`;
+if(Array.isArray(ty))return`<label class="r"><span>${n}</span><select id="${p}" data-p="${p}" class="${v?'':'e'}"><option value="">Choisir</option>${ty.concat(v&&!ty.includes(v)?[v]:[]).map(o=>`<option ${o==v?'selected':''}>${esc(o)}</option>`).join('')}</select></label>`;
+if(ty=='long')return`<label class="lt"><span>${n}</span><textarea id="${p}" data-p="${p}" placeholder="Écrire ici">${esc(v)}</textarea></label>`;
+if(ty=='time')return`<div class="tm"><label class="r"><span>${n}</span><input id="${p}" data-p="${p}" type="time" value="${esc(v)}"></label>${v?'':`<button data-now="${p}">Maintenant</button>`}</div>`;
+return`<label class="r"><span>${n}</span><input id="${p}" data-p="${p}" type="${ty=='date'?ty:'text'}" ${ty=='num'?'inputmode="decimal"':''} placeholder="${ty=='opt'?'Facultatif':'À remplir'}" value="${esc(v)}" autocomplete="off"></label>`};
+const grp=(h,b)=>(h?`<h2>${h}</h2>`:'')+`<div class="grp">${b}</div>`;
+const flds=(b,l)=>l.map(x=>fld(b,x)).join('');
+const chk=(p,l)=>l.map(o=>`<button class="r" data-c="${p}" data-v="${esc(o)}" aria-pressed="${(at(p)||[]).includes(o)}"><span class="t">${esc(o)}</span>${ic('ck')}</button>`).join('');
+const row=(to,t,sub,v,ok,i)=>`<button class="r" data-to='${esc(JSON.stringify(to))}'>${i?kb(i):''}<span class="t">${esc(t)}${sub?`<span>${esc(sub)}</span>`:''}</span>${v?`<span class="v ${ok?'ok':''}">${esc(v)}</span>`:''}${go}</button>`;
+const pick=p=>S.team.map(full).filter(Boolean).map(n=>`<button class="r" data-eq="${p}" data-v="${esc(n)}" aria-pressed="${(at(p)||'').split(', ').includes(n)}"><span class="t">${esc(n)}</span>${ic('ck')}</button>`).join('');
+const cnt=n=>n?n+' à compléter':'Complet';
+const car=(i,v)=>{const Z=[['Avant gauche',0,0,62,96],['Avant',62,0,76,96],['Avant droit',138,0,62,96],['Flanc gauche',0,96,52,146],['Toit',52,96,96,146],['Flanc droit',148,96,52,146],['Arrière gauche',0,242,62,98],['Arrière',62,242,76,98],['Arrière droit',138,242,62,98]],B='M100 8C146 8 166 22 170 58V286C168 320 148 332 100 332S32 320 30 286V58C34 22 54 8 100 8Z';
+return`<svg viewBox="0 0 200 340" role="group" aria-label="Zones de dégâts, avant en haut" fill="none" stroke-width="2.500"><defs><clipPath id="cc"><path d="${B}"/></clipPath></defs><path d="${B}"/><path d="M30 112L14 106V118L30 124M170 112L186 106V118L170 124M46 122C70 104 130 104 154 122L146 152C120 142 80 142 54 152ZM54 246C80 254 120 254 146 246L152 272C130 284 70 284 48 272ZM42 132L50 158V240L44 262M158 132L150 158V240L156 262M50 200H36M150 200H164M42 36C48 24 58 20 70 19M158 36C152 24 142 20 130 19M42 306C48 318 58 321 70 322M158 306C152 318 142 321 130 322"/><g clip-path="url(#cc)">${Z.map(([n,x,y,w,h])=>`<rect class="z" x="${x}" y="${y}" width="${w}" height="${h}" role="button" tabindex="0" aria-label="${n}" data-c="veh.${i}.degats" data-v="${n}" aria-pressed="${(v.degats||[]).includes(n)}"/>`).join('')}</g></svg>`};
+
+/* sections d'une fiche */
+const secs=f=>{const T=TY[f.type];return[['gen','Informations générales'],['cons','Constatations'],...(T.veh?[['veh','Véhicules']]:[]),...(T.obj?[['obj','Objets et préjudice']]:[]),['per','Personnes'],['sec','Services présents'],['inf','Infractions'],['mes','Mesures prises'],['avis','Avis'],['pho','Photos'],['obs','Observations']]};
+const ADD={veh:'Ajouter un véhicule',per:'Ajouter une personne',obj:'Ajouter un objet',sec:'Ajouter un service'};
+const items={veh:f=>f.veh.map((v,i)=>['Véhicule '+L(i),[v.modele,v.plaque].filter(Boolean).join(' · ')]),per:f=>f.per.map((p,i)=>[p.nom||'Personne '+(i+1),[p.role,p.veh&&'véhicule '+p.veh].filter(Boolean).join(', ')]),obj:f=>f.obj.map((o,i)=>[o.nom||'Objet '+(i+1),[o.etat,o.val&&money(o.val)].filter(Boolean).join(' · ')]),avis:f=>f.avis.map((s,i)=>[s.nom||'Avis '+(i+1),[s.h,s.note].filter(Boolean).join(' · ')]),sec:f=>f.sec.map((s,i)=>[s.nom||'Service '+(i+1),[s.h,s.note].filter(Boolean).join(' · ')])};
+const title=(t,p)=>`<div class="ti"><h1>${esc(t)}</h1>${p?`<p>${esc(p)}</p>`:''}</div>`;
+const place=f=>[f.commune,f.lieu].filter(Boolean).join(', ')||'Lieu à préciser';
+const listHtml=()=>{const q=Q.toLowerCase(),r=S.l.map((f,i)=>[f,i]).filter(([f])=>!!f.shut==S.shut&&(!q||[TY[f.type].n,f.ref,f.commune,f.lieu,...f.per.map(p=>p.nom),...f.veh.map(v=>v.plaque)].join(' ').toLowerCase().includes(q)));
+return r.length?r.map(([f,i])=>card(f,i)).join(''):`<p class="empty">${q?'Aucune fiche ne correspond à cette recherche.':S.shut?'Aucune fiche terminée pour l’instant.':'Aucune fiche en cours. Crée ta première intervention.'}</p>`};
+const VIEW={
+list:()=>({t:'',l:'',h:title('Interventions')+`<input class="find" id="find" type="search" placeholder="Nom, plaque, lieu ou référence" aria-label="Rechercher" value="${esc(Q)}"><div class="sg"><button data-shut="0" aria-current="${!S.shut}">En cours</button><button data-shut="1" aria-current="${S.shut}">Terminées</button></div><div id="res">${listHtml()}</div>`}),
+new:()=>({t:'',l:'Retour',h:title('Nouvelle intervention','L’heure est notée dès que tu choisis.')+CAT.map(([c,l])=>`<h2>${c}</h2><div class="tiles">${l.map(k=>`<button class="tile" data-new="${k}">${kt(k)}<span>${TY[k].n}</span></button>`).join('')}</div>`).join('')}),
+home:()=>{const o=S.l.filter(f=>!f.shut),m=o.reduce((n,f)=>n+missing(f).length,0),on=S.srv.date==today()&&S.srv.deb,n=full(S.me);return{t:'',l:'',h:`<div class="hero">${topo('accueil')}<p>${esc(new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase()))}</p><h1>${esc(n||'Carnet d’intervention')}</h1><p>${esc(S.me.unite||(n?'Unité à renseigner':'Tout noter, ne rien oublier'))}</p><button class="pill ${on&&!S.srv.fin?'on':''}" data-to='{"p":"srv"}'>${on?S.srv.fin?'Service terminé à '+hm(S.srv.fin):'En service depuis '+hm(S.srv.deb):'Prendre le service'}</button></div><div class="grp st lift"><button data-lst="0"><b>${o.length}</b>en cours</button><button data-lst="0"><b>${m}</b>à compléter</button><button data-lst="1"><b>${S.l.length-o.length}</b>terminées</button></div><button class="p" style="margin-top:16px" data-to='{"p":"new"}'>Nouvelle intervention</button>`+(n?'':grp('Pour commencer',row({p:'me'},'Renseigner mon profil','Repris dans tous tes documents','',0,'per')+row({p:'gl',k:'team'},'Ajouter mes collègues','Pour les choisir d’un appui','',0,'team')))+(o.length?'<h2>À reprendre</h2>'+o.slice(0,4).map(f=>card(f,S.l.indexOf(f))).join(''):'')}},
+memo:()=>({t:'',l:'',h:title('Mémo')+grp('Sur le terrain',[['arriv','pin'],['radio','radio'],['sig','per'],['car','accident']].map(([k,i])=>row({p:'mm',k},MEMO[k][0],'','',0,i)).join(''))+grp('Références',row({p:'nat'},'Infractions NATINF',N?N.rows.length.toLocaleString('fr-FR')+' infractions':'Recherche par mots ou par situation','',0,'loi')+[['alpha','alpha'],['num','avis']].map(([k,i])=>row({p:'mm',k},MEMO[k][0],'','',0,i)).join(''))+grp('Personnel',row({p:'gl',k:'notes'},'Mes mémos','',S.notes.length+'',0,'obs')+row({p:'gl',k:'tel'},'Contacts','',S.tel.length+'',0,'avis'))}),
+nat:()=>{const inst=t=>`<label class="p file">${t}<input id="natf" type="file" accept=".csv,text/csv"></label>`;if(!N)return{t:'',l:'Retour',h:title('Infractions NATINF','La base officielle du ministère de la Justice, à installer une fois.')+`<div class="box" style="margin-top:16px"><ol class="steps"><li>Ouvre la page officielle : <a href="https://www.data.gouv.fr/datasets/liste-des-infractions-en-vigueur-de-la-nomenclature-natinf" target="_blank" rel="noopener">data.gouv.fr, liste NATINF</a></li><li>Télécharge le fichier CSV le plus récent (environ 4 Mo).</li><li>Reviens ici et choisis ce fichier.</li></ol></div><button class="p" data-auto>Installer automatiquement</button><p class="note">Demande Internet une seule fois. Si cela échoue, suis les trois étapes ci-dessus.</p>${inst('Choisir le fichier CSV').replace('class="p file"','class="p s file"')}<p class="note">La base reste sur cet appareil. Elle est mise à jour chaque trimestre.</p>`};
+return{t:'',l:'Retour',h:title('Infractions NATINF')+`<div class="sg" hidden><button data-nm="mots" aria-current="${nm=='mots'}">Mots-clés</button><button data-nm="sit" aria-current="${nm=='sit'}">Situation</button></div>`+(nm=='mots'?`<input class="find" id="natq" style="margin:0" type="search" placeholder="Mots-clés ou numéro" aria-label="Rechercher une infraction" value="${esc(nq)}"><div class="sw" style="margin:10px 0 14px">${[['','Toutes'],['contrav','Contrav.'],['delit','Délits'],['crime','Crimes']].map(([k,n])=>`<button data-nk="${k}" style="flex:1;padding-inline:4px" aria-pressed="${nk==k}">${n}</button>`).join('')}</div><div id="natr">${natRes()}</div>`:`<div class="box"><label class="lt"><textarea id="natd" aria-label="Situation" placeholder="Exemple : le conducteur roule sans assurance, téléphone en main, et refuse de s’arrêter.">${esc(nd)}</textarea></label></div><button class="p" style="margin-top:14px" data-ana ${busy?'disabled':''}>${busy?'Analyse en cours…':'Trouver les infractions'}</button><p class="note">Le texte est envoyé à Claude pour l’analyse : n’écris ni nom ni plaque.</p>`+(nr?(nr.l.length?`<h2>Infractions possibles</h2>`+nr.l.map(([x,w])=>natCard(x,w)).join('')+(nr.q?`<p class="note"><b>À vérifier :</b> ${esc(nr.q)}</p>`:'')+'<p class="note">Suggestions à contrôler dans les textes avant de les retenir.</p>':'<p class="empty">Aucune infraction correspondante dans la base.</p>'):''))+`<p class="note" style="margin-top:22px">Base : ${esc(N.name)}, ${N.rows.length.toLocaleString('fr-FR')} infractions, installée le ${day(N.date)}. <label class="file" style="color:var(--a);font-weight:600">Mettre à jour<input id="natf" type="file" accept=".csv,text/csv"></label></p>`}},
+natd:f=>{const x=N?.rows.find(y=>y[0]==V().n);if(!x)return{t:'',l:'Retour',h:'<p class="empty">Infraction introuvable dans la base installée.</p>'};const i=S.nav.some(y=>y.p=='fiche'),h=i&&f.inf.some(y=>y.n==x[0]),fv=S.fav.includes(x[0]),b=(t,v)=>v?`<div class="lt"><span class="mt">${t}</span>${esc(v)}</div>`:'';return{t:'',l:'Retour',h:title('NATINF '+x[0],x[2])+`<div class="grp" style="margin-top:16px">${b('Qualification',x[1])}${b('Définie par',x[3])}${b('Réprimée par',x[4])}</div>`+(i?`<button class="p" data-ninf ${h?'disabled style="opacity:.55"':''}>${h?'Déjà dans la fiche':'Ajouter à la fiche'}</button>`:'')+`<button class="p s" data-nfav>${fv?'Retirer des favoris':'Ajouter aux favoris'}</button><button class="p s" data-ncp>Copier</button>`}},
+mm:()=>({t:'',l:'Mémo',h:title(MEMO[V().k][0])+`<div class="grp" style="margin-top:16px">${MEMO[V().k][1].split('\n').map(x=>{const a=x.split('  ');return a[1]?`<div class="r"><b style="min-width:66px">${a[0]}</b><span class="t">${a[1]}</span></div>`:`<div class="r"><span class="t">${x}</span></div>`}).join('')}</div>`}),
+me:()=>({t:'',l:'Retour',h:title('Mon profil')+`<div class="grp" style="margin-top:16px">${flds('me.',ID)}</div><p class="note">Repris automatiquement comme rédacteur dans chaque nouvelle fiche.</p><button class="p" data-back>Terminé</button>`}),
+srv:()=>{if(S.srv.date!=today())S.srv={date:today()};return{t:'',l:'Retour',h:title('Service du jour',day(today()))+grp('Horaires',flds('srv.',[['deb','Prise de service','time'],['fin','Fin de service','time']]))+grp('Équipage',pick('srv.eq')+fld('srv.',['eq','Équipiers','opt']))+grp('Patrouille',flds('srv.',[['veh','Véhicule de service','opt'],['ind','Indicatif','opt'],['km1','Kilométrage de départ','opt'],['km2','Kilométrage de retour','opt']]))+(+S.srv.km2>+S.srv.km1?`<p class="note">Distance parcourue : ${S.srv.km2-S.srv.km1} km.</p>`:'')+`<p class="note">L’équipage est repris dans les fiches créées aujourd’hui.</p>${S.team.length?'':`<button class="p s" data-to='{"p":"gl","k":"team"}'>Ajouter mes collègues</button>`}`}},
+gl:()=>{const k=V().k,G=GL[k];return{t:'',l:'Retour',h:title(G.n)+(S[k].length?`<div class="grp" style="margin-top:16px">${S[k].map((x,i)=>row({p:'gi',k,i},k=='team'?full(x)||'Collègue':x.nom||G.one,k=='team'?x.unite:k=='tel'?x.num:(x.txt||'').slice(0,60))).join('')}</div>`:`<p class="empty">Rien d’enregistré pour l’instant.</p>`)+`<button class="p" data-gadd="${k}">${G.add}</button>`}},
+gi:()=>{const{k,i}=V(),G=GL[k];return{t:'',l:'Retour',h:title(k=='team'?full(S[k][i])||'Nouveau collègue':S[k][i].nom||G.one)+`<div class="grp" style="margin-top:16px">${flds(`${k}.${i}.`,G.f)}</div><button class="p" data-back>Terminé</button><button class="p d" style="margin-top:4px" data-gdel>Supprimer</button>`}},
+fiche:f=>{const m=missing(f),n=k=>m.filter(x=>x.k==k).length,SI={gen:'pin',cons:'cons',veh:'accident',obj:'vol',per:'per',sec:'secours',mes:'mes',inf:'loi',avis:'avis',pho:'pho',obs:'obs'},pg='<i class="h"></i><i></i><i style="width:80%"></i><i class="s"></i><i></i><i></i><i style="width:65%"></i><i class="s"></i><i></i><i style="width:88%"></i>',dc=(to,t,sub,ph)=>`<button class="dc" data-to='${esc(JSON.stringify(to))}'><span class="pg" aria-hidden="true">${ph?'<i class="h"></i><u></u><u></u>':pg}</span><span class="t">${esc(t)}<span>${esc(sub)}</span></span></button>`;
+return{t:f.ref||'',l:'Interventions',dk:1,h:`<div class="hero" style="padding-top:22px">${topo(f.id)}<div style="display:flex;gap:14px;align-items:flex-start">${kt(f.type)}<div><h1 style="font-size:26px;margin:0 0 5px">${esc(TY[f.type].n)}</h1><p>${esc(place(f))}</p></div></div></div>`+line(f)+`<h2 style="display:flex;justify-content:space-between">Fiche<span class="mt">${m.length?cnt(m.length):'Tout est rempli'}</span></h2><div class="grp">`+secs(f).map(([k,l])=>{const c=(f[k]?.length&&items[k])?1:0,e=/sec|avis/.test(k)&&!c;return row({p:'sec',k},l,k=='inf'?f.inf.map(x=>x.n).join(', '):items[k]?items[k](f).map(x=>x[0]).join(', '):k=='gen'?f.redac:'',k=='pho'?(f.pho.length||'Aucune')+'':k=='inf'?(f.inf.length||'Aucune')+'':k=='obs'?(f.obs?'Rédigées':'Facultatif'):e?'Aucun':n(k)?n(k)+'':'Complet',!/pho|obs|inf/.test(k)&&!e&&!n(k),SI[k])}).join('')+`</div><h2>Documents</h2><div class="docs">`+dc({p:'doc',d:'pv'},TY[f.type].t?'PV de constatations':'PV de transport',m.length?cnt(m.length):'Prêt')+dc({p:'doc',d:'cr'},'Compte rendu bref','Une page')+f.per.map((p,i)=>dc({p:'doc',d:'aud',i},'Audition',p.nom||'Personne '+(i+1))).join('')+dc({p:'doc',d:'pho'},'Planche photo',f.pho.length?f.pho.length+' photo'+(f.pho.length>1?'s':''):'Aucune photo',1)
++`</div><button class="p s" data-close style="margin-top:6px">${f.shut?'Rouvrir la fiche':'Marquer comme terminée'}</button><button class="p d" style="margin-top:4px" data-kill>Supprimer la fiche</button>`}},
+sec:f=>{const k=V().k,all=secs(f),j=all.findIndex(x=>x[0]==k),nx=all[j+1],T=TY[f.type],m=missing(f);let h='';
+if(k=='gen')h=grp('Lieu et date',flds('',GEN.slice(0,3)))+grp('Procédure',flds('',GEN.slice(3,9)))+grp('Équipage',pick('equip')+fld('',GEN[9]));
+else if(k=='cons')h=`<div class="grp" style="margin-top:16px">${flds('',T.c)}</div>`+(T.tr?grp('Traces relevées',chk('traces',TR)):'');
+else if(k=='mes')h=grp('Touche ce qui a été fait',chk('mesures',T.m));
+else if(k=='obs')h=`<div class="grp" style="margin-top:16px">${fld('',['obs','Observations libres','long'])}</div>`;
+else if(k=='inf')h=(f.inf.length?`<div style="margin-top:16px">${f.inf.map((x,i)=>`<div class="nt">${bad(x.nat)}<b>${esc(x.n)}</b><p>${esc(x.q)}</p><button data-del="inf.${i}" style="color:var(--red);padding:0;font-size:15px">Retirer</button></div>`).join('')}</div>`:'<p class="empty">Aucune infraction pour cette fiche.</p>')+`<button class="p" data-to='{"p":"nat"}'>Rechercher une infraction</button>`;
+else if(k=='pho')h=(f.pho.length?`<div class="grp" style="margin-top:16px">${f.pho.map((p,i)=>`<div class="ph"><img src="${esc(p.src)}" alt="Photo ${i+1}"><div><small>Photo ${i+1}</small><input id="pho.${i}.leg" data-p="pho.${i}.leg" value="${esc(p.leg)}" placeholder="Légende" aria-label="Légende de la photo ${i+1}">${i?`<button data-mv="${i}" style="width:auto;color:var(--a);font-size:14px">Monter</button>`:''}</div><button data-del="pho.${i}" aria-label="Retirer la photo ${i+1}">${ic('x')}</button></div>`).join('')}</div>`:'<p class="empty">Aucune photo. Elles seront numérotées dans l’ordre.</p>')+`<label class="p file">Ajouter des photos<input id="files" type="file" accept="image/*" multiple></label>`;
+else h=(f[k].length?`<div class="grp" style="margin-top:16px">${items[k](f).map(([a,b],i)=>{const c=m.filter(x=>x.k==k&&x.i===i).length;return row({p:'item',k,i},a,b,cnt(c),!c)}).join('')}</div>`:`<p class="empty">Rien d’enregistré pour l’instant.</p>`)+(/sec|avis/.test(k)?grp('Ajouter à l’heure actuelle',(k=='sec'?SERV:AVI).map(s=>`<button class="r" data-serv="${s}" data-k="${k}"><span class="t">${s}</span></button>`).join('')):`<button class="p" data-add="${k}">${ADD[k]}</button>`);
+return{t:'',l:'Fiche',h:title(all[j][1])+h+(nx?`<button class="p s" data-nx="${nx[0]}">Suivant : ${low(nx[1])}</button>`:'')}},
+item:f=>{const{k,i}=V(),o=f[k][i],b=`${k}.${i}.`;let h='';
+if(k=='veh')h=grp('Véhicule',flds(b,VEH))+`<h2>Dégâts</h2><div class="grp"><div class="car">${car(i,o)}<div><p>Touche les zones abîmées. L’avant est en haut.</p>${(o.degats||[]).length?`<b>${esc(o.degats.join(', '))}</b>`:''}</div></div></div>`;
+if(k=='per')h=grp('Identité et situation',flds(b,perFields(f,o)))+grp('',fld(b,['h1','Début d’audition','time'])+fld(b,['dit','Déclaration','long'])+fld(b,['h2','Fin d’audition','time'])).replace('class="grp"','class="grp" style="margin-top:22px"');
+if(k=='obj')h=grp('Objet',flds(b,OBJ));
+if(k=='avis')h=grp('Avis',flds(b,[['nom','Personne avisée'],['h','Heure','time'],['note','Instructions reçues','opt']]));
+if(k=='sec')h=grp('Service',flds(b,[['nom','Service'],['h','Heure d’arrivée','time'],['note','Action ou contact','opt']]));
+return{t:'',l:'Retour',h:title(items[k](f)[i][0])+h+`<button class="p" data-back>Terminé</button><button class="p d" style="margin-top:4px" data-del="${k}.${i}">Supprimer</button>`}},
+doc:f=>{const d=V(),pv=d.d=='pv',m=pv?missing(f):[];
+if(d.d=='pho')return{t:'',l:'Fiche',h:title('Planche photographique')+(f.pho.length?`<button class="p" data-pdf>Télécharger en PDF</button>`:'<p class="empty">Ajoute d’abord des photos à la fiche.</p>')+`<button class="p s" data-to='{"p":"sec","k":"pho"}'>${f.pho.length?'Modifier les photos':'Ajouter des photos'}</button>`};
+return{t:'',l:'Fiche',h:title(pv?'Procès-verbal':d.d=='cr'?'Compte rendu':'Audition',d.d=='aud'?f.per[d.i]?.nom:TY[f.type].n)+`<button class="p" data-pdf>Télécharger en PDF</button><button class="p s" data-copy>Copier le texte</button>`+(m.length?grp(m.length+(m.length>1?' informations manquantes':' information manquante'),m.slice(0,S.more?999:4).map(x=>row(x.k=='time'?{p:'fiche'}:x.i!=null?{p:'item',k:x.k,i:x.i}:{p:'sec',k:x.k},x.n)).join('')+(m.length>4&&!S.more?`<button class="r" data-more style="color:var(--a)">Tout afficher</button>`:'')):'')+`<div id="paper">${paper(docText())}</div><button class="p s" data-to='${JSON.stringify({p:'tpl',k:pv?f.type:d.d=='cr'?'cr':'audition'})}'>Modifier la trame</button>`}},
+set:()=>({t:'',l:'',h:`<div class="hero" style="padding-bottom:30px">${topo('parametres')}<button class="who" data-to='{"p":"me"}'><span class="av">${esc(((S.me.prenom||'')[0]||'')+((S.me.nom||'')[0]||''))||ic('per')}</span><span><h1>${esc(full(S.me)||'Mon profil')}</h1><p>${esc(S.me.unite||'À renseigner')}</p></span>${ic('go','ch')}</button></div>`+grp('Mon équipe',row({p:'gl',k:'team'},'Collègues','',S.team.length+'',0,'team')+row({p:'gl',k:'tel'},'Contacts','',S.tel.length+'',0,'avis'))+grp('Documents',row({p:'tpls'},'Trames des documents','Remplacer par mes propres modèles','',0,'doc'))+`<h2>Sauvegarde</h2><div class="grp"><button class="r" data-exp>${kb('out')}<span class="t">Exporter toutes mes données</span></button><label class="r file">${kb('inn')}<span class="t">Importer une sauvegarde</span><input id="imp" type="file" accept=".json,application/json"></label></div><p class="note">Pour passer tes fiches de l’ordinateur au téléphone. L’import s’ajoute aux fiches présentes.</p>`+grp('Cet appareil',`<div class="r"><span class="t">Conservation<span>${kept?'Protégée par le téléphone, sans date limite':'Sans date limite, protection non garantie'}</span></span></div><div class="r"><span class="t">Version</span><span class="v">2026.12.25-ddc1</span></div>`)+'<button class="p d" data-wipe>Effacer toutes mes données</button>'}),
+tpls:()=>({t:'',l:'Paramètres',h:title('Trames')+`<div class="grp" style="margin-top:16px">${Object.keys(TPLS).map(k=>row({p:'tpl',k},TNAME(k),'',S.tpls[k]!=null?'Personnalisée':'')).join('')}</div>`}),
+tpl:()=>{const k=V().k;return{t:'',l:'Retour',h:title('Trame',TNAME(k))+`<div class="grp" style="margin-top:16px"><label class="lt"><textarea id="tpl" aria-label="Trame" style="min-height:58vh">${esc(tplOf(k))}</textarea></label></div><p class="note">Colle ta propre trame. Repères remplacés par les données : ${Object.keys(vals(blank(TY[k]?k:'autre'),k=='audition'?0:null)).map(x=>'{'+x+'}').join(', ')}</p>${S.tpls[k]!=null?'<button class="p d" data-reset>Revenir à la trame d’origine</button>':''}`}}};
+const draw=()=>{const v=VIEW[V().p](F());$('top').firstChild.innerHTML=(v.l?`<button data-back>${ic('back')}${v.l}</button>`:'<span></span>')+`<b>${esc(v.t)}</b>`+(v.r||'<span></span>');$('top').className=v.l?v.dk?'dk':'':'no';$('app').innerHTML=v.h;{const tb=(k,n)=>`<button data-tb="${k}" aria-current="${S.nav[0].p==k}">${ic(k)}${n}</button>`;$('tabs').innerHTML=tb('home','Accueil')+tb('list','Interventions')+`<button class="plus" data-add0 aria-label="Créer une fiche">${ic('plus')}</button>`+tb('memo','Mémo')+tb('set','Paramètres')}};
+const anim=c=>{const m=$('app');m.className='';void m.offsetWidth;m.className='nav '+c;m.scrollTop=0};
+const done=()=>{save();draw()};
+const push=v=>{if(v.p=='fiche'){while(S.nav.length>1&&V().p!='fiche')S.nav.pop()}else S.nav.push(v);S.more=0;done();anim('')};
+const back=()=>{if(S.nav.length>1)S.nav.pop();done();anim('bk')};
+
+/* PDF */
+const clean=s=>s.replace(/\u202f/g,'\u00a0').replace(/[^\u0000-\u00ff’‘“”–—…œŒ€•]/g,'');
+const foot=d=>{const n=d.getNumberOfPages();for(let i=1;i<=n;i++){d.setPage(i);d.setFont('helvetica','normal');d.setFontSize(8.5);d.setTextColor(90);d.text('Document de simulation, sans valeur officielle',20,288);d.text(i+' / '+n,190,288,{align:'right'})}};
+const pdfPV=()=>{const d=new jspdf.jsPDF();let y=24;const put=(s,b,z,al)=>{d.setFont('helvetica',b?'bold':'normal');d.setFontSize(z);d.setTextColor(20);for(const l of d.splitTextToSize(clean(s),170)){if(y>276){d.addPage();y=22}d.text(l,al?105:20,y,al?{align:'center'}:{});y+=z*.5}};
+docText().split('\n').forEach((s,i)=>{const t=s.trim(),cap=t.length>3&&t===t.toUpperCase()&&/[A-Z]{3}/.test(t)&&!/[\[:]/.test(t);if(!t){y+=3;return}if(cap&&y>262){d.addPage();y=22}if(cap&&i)y+=2;d.setTextColor(20);put(s,cap||!i,i?10.5:13,!i);if(!i){d.setDrawColor(14,33,57);d.setLineWidth(.6);d.line(20,y-2,190,y-2);y+=6}else if(cap){d.setDrawColor(200);d.setLineWidth(.2);d.line(20,y-3.2,190,y-3.2);y+=2}else y+=.6});foot(d);return d};
+const pdfPho=()=>{const d=new jspdf.jsPDF(),f=F();d.setFont('helvetica','bold');d.setFontSize(14);d.text('PLANCHE PHOTOGRAPHIQUE',105,18,{align:'center'});d.setFont('helvetica','normal');d.setFontSize(10);d.text(clean(`Référence : ${need(f.ref,'référence')}   Date : ${day(f.date)}   Lieu : ${need(f.commune,'commune')}`),105,25,{align:'center'});
+f.pho.forEach((p,i)=>{if(i&&i%2==0)d.addPage();const y=i%2?158:32,k=Math.min(170/p.w,104/p.h),w=p.w*k,h=p.h*k;d.addImage(p.src,'JPEG',105-w/2,y,w,h);d.setFontSize(10.5);d.setTextColor(20);d.text(d.splitTextToSize(clean(`Photo ${i+1} : ${p.leg||'[légende]'}`),170).slice(0,3),20,y+h+6)});foot(d);return d};
+const addPics=async fs=>{const f=F();let bad=0;for(const x of fs){const u=URL.createObjectURL(x);try{const im=new Image();im.src=u;await im.decode();const k=Math.min(1,1400/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=im.naturalWidth*k;c.height=im.naturalHeight*k;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);f.pho.push({src:c.toDataURL('image/jpeg',.8),w:c.width,h:c.height,leg:''})}catch(e){bad++}URL.revokeObjectURL(u)}done();if(bad)say(bad+' image(s) illisible(s).')};
+
+
+const put=async(n,b,direct)=>{if(!window.claude){try{const x=b(),f=new File([x],n,{type:x.type||'application/pdf'});if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]}))return await navigator.share({files:[f]})}catch(e){if(e.name=='AbortError')return}return direct()}if(!dl)return say('Téléchargement indisponible ici.');try{await dl.save({filename:n,data:b()})}catch(e){say('Le fichier n’a pas été enregistré.')}};
+const slug=s=>String(s).normalize('NFD').replace(/[^\w-]+/g,'_');
+const dlPdf=()=>{if(!window.jspdf)return say('Le module PDF n’a pas chargé. Utilise « Copier le texte ».');const v=V(),f=F(),d=v.d=='pho'?pdfPho():pdfPV(),n=slug({pv:'PV',aud:'Audition_'+(f.per[v.i]?.nom||''),pho:'Planche',cr:'Compte_rendu'}[v.d]+'_'+(f.ref||f.date))+'.pdf';put(n,()=>d.output('blob'),()=>d.save(n))};
+const nextRef=()=>{const n=Math.max(0,...S.l.map(f=>+(/^[A-Z]+-(\d+)$/.exec(f.ref||'')||[])[1]||0));return'INT-'+String(n+1).padStart(4,'0')};
+
+document.addEventListener('input',e=>{const t=e.target;if(t.id=='tpl'){S.tpls[V().k]=t.value;save()}else if(t.id=='natq'){nq=t.value;$('natr').innerHTML=natRes()}else if(t.id=='natd')nd=t.value;else if(t.id=='find'){Q=t.value;$('res').innerHTML=listHtml()}else if(t.dataset.p&&t.tagName!='SELECT'){at(t.dataset.p,t.value);save()}});
+document.addEventListener('change',async e=>{const t=e.target;if(t.tagName=='SELECT'){at(t.dataset.p,t.value);done();$(t.id)?.focus({preventScroll:true})}
+else if(t.type=='time'&&t.closest('.tl')){done();$(t.id)?.focus({preventScroll:true})}
+else if(t.type=='time'&&t.value){const b=t.closest('.tm').querySelector('button');if(b)b.remove()}
+else if(t.id=='natf'){if(!t.files[0])return;try{N=await readCsv(t.files[0]);putN();nr=null;draw();say(N.rows.length.toLocaleString('fr-FR')+' infractions installées.')}catch(x){say('Fichier non reconnu. Choisis le CSV « Liste Natinf » de data.gouv.fr.')}}
+else if(t.id=='files')addPics([...t.files]);
+else if(t.id=='imp'){try{const j=migrate(JSON.parse(await t.files[0].text()));if(!j||j.l.some(f=>!TY[f.type]||!Array.isArray(f.per)))throw 0;const h=new Set(S.l.map(f=>f.id)),n=j.l.filter(f=>!h.has(f.id));S.l.push(...n);S.tpls={...j.tpls,...S.tpls};if(!S.me.nom)S.me=j.me;for(const k of['team','tel','notes']){const o=new Set(S[k].map(x=>JSON.stringify(x)));S[k].push(...j[k].filter(x=>!o.has(JSON.stringify(x))))}done();say(n.length+' fiche(s) importée(s).')}catch(x){say('Ce fichier n’est pas une sauvegarde du carnet.')}}});
+document.addEventListener('keydown',e=>{if(e.target.matches?.('.z')&&(e.key=='Enter'||e.key==' ')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
+document.addEventListener('click',async e=>{const b=e.target.closest('button,.z');if(!b)return;const d=b.dataset,f=F();
+if(d.to)push(JSON.parse(d.to));
+else if('back'in d)back();
+else if(d.nm){nm=d.nm;draw()}
+else if('nk'in d){nk=d.nk;draw()}
+else if(d.nat)push({p:'natd',n:d.nat})
+else if('auto'in d){b.disabled=true;b.textContent='Téléchargement…';try{const j=await(await fetch('https://www.data.gouv.fr/api/1/datasets/62c7daa168ebd3a2212821c5/')).json(),c=j.resources.filter(x=>/csv/i.test(x.format||'')&&x.type=='main'&&/natinf/i.test(x.title||'')).sort((x,y)=>String(y.last_modified).localeCompare(String(x.last_modified)))[0],q=await fetch(c.url);if(!q.ok)throw 0;N=await readCsv(new File([await q.blob()],c.title));putN();draw();say(N.rows.length.toLocaleString('fr-FR')+' infractions installées.')}catch(e){draw();say('Installation automatique impossible. Suis les trois étapes.')}}
+else if('wipe'in d){if(!d.ok){d.ok=1;b.textContent='Toucher encore pour tout effacer';return}S={v:3,l:[],cur:0,nav:[{p:'home'}],tpls:{},me:{},srv:{},team:[],tel:[],notes:[],fav:[],shut:false};done();say('Toutes les données sont effacées.')}
+else if('ana'in d)analyse();
+else if('ninf'in d){const x=N.rows.find(y=>y[0]==V().n);f.inf.push({n:x[0],q:x[1],nat:x[2]});done();say('Ajoutée à la fiche.')}
+else if('nfav'in d){const n=V().n;S.fav=S.fav.includes(n)?S.fav.filter(y=>y!=n):[...S.fav,n];done()}
+else if('ncp'in d){const x=N.rows.find(y=>y[0]==V().n);try{await navigator.clipboard.writeText('NATINF '+x[0]+' : '+x[1]);say('Copié.')}catch(e){say('Copie refusée par le navigateur.')}}
+else if('add0'in d){if(V().p!='new')push({p:'new'})}
+else if(d.tb){S.nav=[{p:d.tb}];done();$('app').scrollTop=0}
+else if(d.lst){S.shut=d.lst=='1';S.nav=[{p:'list'}];done();$('app').scrollTop=0}
+else if(d.eq){const a=(at(d.eq)||'').split(', ').filter(Boolean),v=d.v;at(d.eq,(a.includes(v)?a.filter(x=>x!=v):[...a,v]).join(', '));done()}
+else if(d.gadd){S[d.gadd].push(d.gadd=='team'?{unite:S.me.unite||''}:{});push({p:'gi',k:d.gadd,i:S[d.gadd].length-1})}
+else if('gdel'in d){const{k,i}=V(),o=S[k].splice(i,1)[0];back();say('Élément supprimé.',()=>S[k].splice(i,0,o))}
+else if(d.shut){S.shut=d.shut=='1';done()}
+else if(d.open){S.cur=+d.open;S.nav=[{p:'list'},{p:'fiche'}];done();anim('')}
+else if(d.new){const n=blank(d.new);n.redac=full(S.me);n.unite=S.me.unite||'';n.qual=S.me.qual||'';n.cadre=TY[d.new].t?'Police de la route':({deces:CAD[2],disparition:CAD[3],secours:CAD[6],animal:CAD[5]})[d.new]||'';if(TY[d.new].t)n.orig=ORI[3];n.equip=S.srv.date==today()?S.srv.eq||'':'';n.ref=nextRef();n.t[TY[d.new].t?'arrivee':'appel']=clock();S.l.unshift(n);S.cur=0;S.shut=false;S.nav=[{p:'list'},{p:'fiche'}];done();anim('')}
+else if(d.nx){S.nav.pop();push({p:'sec',k:d.nx})}
+else if(d.now){at(d.now,clock());done()}
+else if(d.set){at(d.set,at(d.set)===d.v?'':d.v);done();[...document.querySelectorAll('[data-set]')].find(x=>x.dataset.set==d.set&&x.dataset.v==d.v)?.focus({preventScroll:true})}
+else if(d.c){const a=at(d.c)||[],v=d.v;at(d.c,a.includes(v)?a.filter(x=>x!=v):[...a,v]);done();[...document.querySelectorAll('[data-c]')].find(x=>x.dataset.c==d.c&&x.dataset.v==v)?.focus({preventScroll:true})}
+else if(d.add){f[d.add].push(d.add=='veh'?{degats:[]}:{});push({p:'item',k:d.add,i:f[d.add].length-1})}
+else if(d.serv){const s=d.serv=='Autre'?'':d.serv;f[d.k].push({nom:s,h:clock(),note:''});if(s){done();say(s+' : noté à '+hm(clock())+'.')}else push({p:'item',k:d.k,i:f[d.k].length-1})}
+else if(d.del){const[k,i]=d.del.split('.'),old=cp(f[k]),op=cp(f.per);f[k].splice(+i,1);
+ if(k=='veh')for(const p of f.per){if(!p.veh)continue;const j=p.veh.charCodeAt(0)-65;p.veh=j==i?'':j>i?L(j-1):p.veh}
+ if(V().p=='item')back();else done();say('Élément supprimé.',()=>{f[k]=old;if(k=='veh')f.per=op})}
+else if('close'in d){f.shut=!f.shut;S.shut=!!f.shut;S.nav=[{p:'list'}];done();$('app').scrollTop=0;say(f.shut?'Fiche terminée.':'Fiche rouverte.')}
+else if('kill'in d){const c=S.cur;S.l.splice(c,1);S.cur=0;S.nav=[{p:'list'}];done();$('app').scrollTop=0;say('Fiche supprimée.',()=>{S.l.splice(c,0,f)})}
+else if(d.mv){const i=+d.mv;[f.pho[i-1],f.pho[i]]=[f.pho[i],f.pho[i-1]];done()}
+else if('more'in d){S.more=1;draw()}
+else if('reset'in d){const k=V().k,o=S.tpls[k];delete S.tpls[k];done();say('Trame d’origine rétablie.',()=>{S.tpls[k]=o})}
+else if('copy'in d){try{await navigator.clipboard.writeText(docText()+'\n\nDocument de simulation, sans valeur officielle');say('Texte copié.')}catch(x){say('Copie refusée par le navigateur.')}}
+else if('pdf'in d)dlPdf();
+else if('exp'in d){const n='Carnet_'+today()+'.json',mk=()=>new Blob([JSON.stringify(S)],{type:'application/json'});put(n,mk,()=>{const a=document.createElement('a');a.href=URL.createObjectURL(mk());a.download=n;a.click()})}
+else if('undo'in d){undo?.();$('toast').hidden=true;done()}});
+let kept=false;navigator.storage?.persist?.().then(x=>{kept=x;if(V().p=='set')draw()}).catch(()=>{});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+if(!matchMedia('(display-mode:standalone)').matches&&!navigator.standalone&&matchMedia('(pointer:coarse)').matches)setTimeout(()=>{say('Pour installer : Partager, puis « Sur l’écran d’accueil ».');clearTimeout(tm)},900);
+const start=h=>{const m=migrate(h);if(m)S=m;draw();try{const r=indexedDB.open('carnet-rp',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>{db=r.result;const gn=db.transaction('s').objectStore('s').get('nat');gn.onsuccess=()=>{if(gn.result?.rows){N=gn.result;if(/nat|memo/.test(V().p))draw()}};if(m)return save();const g=db.transaction('s').objectStore('s').get('s');g.onsuccess=()=>{const x=g.result;if(x?.v==3&&!x.l.length){S=x;S.nav=[{p:'home'}];return draw()}const y=migrate(x);if(y){S=y;S.nav=[{p:'home'}];done()}}}}catch(e){}
+window.claude?.use?.('sample').then(x=>ai=x).catch(()=>{});window.claude?.use?.('downloads').then(x=>dl=x).catch(()=>{})};
+window.claude?.hot?.snapshot?.(()=>S);
+if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data);
+}
+</script></body></html>
