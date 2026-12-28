@@ -1,8 +1,8 @@
 # Carnet d'intervention
 
-Outil de simulation : fiches d'intervention guidées, documents PDF, recherche NATINF et codes, utilisable hors ligne.
+Fiches d'intervention guidées, documents PDF, recherche NATINF et codes, utilisable hors ligne.
 
-Ce dépôt ne contient que l'application vide. Les données saisies restent sur l'appareil de l'utilisateur.
+Ce dépôt ne contient que l'application vide. Les données saisies restent sur l'appareil de l'utilisateur, chiffrées, et les fiches sont effacées 30 jours après leur création. Les documents produits sont des documents de travail, sans valeur officielle.
 
 ## Sources
 
